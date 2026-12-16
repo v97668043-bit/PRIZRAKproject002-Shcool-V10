@@ -627,22 +627,24 @@
     }
 
     function getBreaksForDay(dayLessons) {
+      const regularLessons = dayLessons.filter(l => l.num >= 1);
       const items = [];
-      for (let i = 0; i < dayLessons.length - 1; i++) {
-        const curBell = BELLS[dayLessons[i].num];
-        const nextBell = BELLS[dayLessons[i + 1].num];
+      for (let i = 0; i < regularLessons.length - 1; i++) {
+        const curBell = BELLS[regularLessons[i].num];
+        const nextBell = BELLS[regularLessons[i + 1].num];
         const startSec = toSec(curBell.end);
         const endSec = toSec(nextBell.start);
-        const mins = Math.round((endSec - startSec) / 60);
+        const breakNum = i + 1;
+        const mins = breakNum === 1 ? 5 : (breakNum === 2 || breakNum === 3) ? 20 : 10;
         items.push({
-          idx: i + 1,
+          idx: breakNum,
           start: curBell.end,
           end: nextBell.start,
           startSec,
           endSec,
           mins,
-          afterSubject: dayLessons[i].subject,
-          beforeSubject: dayLessons[i + 1].subject
+          afterSubject: regularLessons[i].subject,
+          beforeSubject: regularLessons[i + 1].subject
         });
       }
       return items;
@@ -919,7 +921,7 @@
       const box = document.getElementById("assistantReply");
       const d = new Date().getDay();
       if (type === "bells") {
-        box.textContent = "1-я перемена — 5 мин (09:10–09:15), 2-я и 3-я — по 20 мин (09:55–10:15 и 10:55–11:15), остальные перемены — по 10 мин.";
+        box.textContent = "1-я перемена — 5 мин (09:10–09:15), 2-я и 3-я — по 20 мин (09:55–10:15 и 10:55–11:15), все последующие перемены — по 10 мин.";
       } else if (type === "clubs") {
         const list = CLUBS[d] || [];
         box.textContent = list.length
