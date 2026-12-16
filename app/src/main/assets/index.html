@@ -83,6 +83,19 @@
       100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); }
     }
 
+    @keyframes pacmanRun {
+      0% { transform: translateX(0); }
+      50% { transform: translateX(18px); }
+      100% { transform: translateX(0); }
+    }
+
+    .pacman-runner {
+      display: inline-block;
+      color: var(--accent);
+      font-weight: 900;
+      animation: pacmanRun 1.1s ease-in-out infinite;
+    }
+
     .bell-anim {
       display: inline-block;
       transform-origin: top center;
@@ -599,20 +612,20 @@
 
     const CLUBS = {
       1: [
-        { title: "Английский", time: "16:00", remind: "15:00", place: "Курсы" },
-        { title: "Тренировка", time: "18:00", remind: "17:00", place: "Секция" }
+        { title: "Английский", time: "16:00–17:00", start: "16:00", remind: "15:00", place: "Курсы" },
+        { title: "Тренировка", time: "18:00–20:00", start: "18:00", remind: "17:00", place: "Секция" }
       ],
       2: [
-        { title: "Картинг", time: "19:30", remind: "18:30", place: "Картодром" }
+        { title: "Картинг", time: "19:30", start: "19:30", remind: "18:30", place: "Картодром" }
       ],
       3: [
-        { title: "Тренировка", time: "18:00", remind: "17:00", place: "Секция" }
+        { title: "Тренировка", time: "18:00–19:30", start: "18:00", remind: "17:00", place: "Секция" }
       ],
       4: [
-        { title: "Английский", time: "16:00", remind: "15:00", place: "Курсы" }
+        { title: "Английский", time: "16:00", start: "16:00", remind: "15:00", place: "Курсы" }
       ],
       5: [
-        { title: "Тренировка", time: "18:00", remind: "17:00", place: "Секция" }
+        { title: "Тренировка", time: "18:00–20:00", start: "18:00", remind: "17:00", place: "Секция" }
       ]
     };
 
@@ -650,14 +663,6 @@
       return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
     }
 
-    function clubPrefix(title) {
-      const low = title.toLowerCase();
-      if (low.includes("трениров")) return "До тренировки";
-      if (low.includes("англий")) return "До английского";
-      if (low.includes("картинг")) return "До картинга";
-      return "До секции";
-    }
-
     function updateDayEndBanner(jsDay, nowSec) {
       const labelEl = document.getElementById("dayEndLabel");
       const valEl = document.getElementById("dayEndVal");
@@ -678,7 +683,7 @@
 
       if (nowSec >= endSec) {
         labelEl.textContent = `Учебный день окончен (в ${endTimeStr})`;
-        valEl.textContent = "🎉 Свободен";
+        valEl.textContent = "ᗧ Свободен";
       } else {
         labelEl.textContent = `Конец учебного дня в ${endTimeStr}`;
         valEl.textContent = `через ${fmtLongDur(endSec - nowSec)}`;
@@ -709,22 +714,31 @@
         const lastBell = BELLS[list[list.length - 1].num];
         if (nowSec >= toSec(lastBell.end)) {
           phase = "end_of_day";
-          tagHtml = "🎉 УРОКИ ОКОНЧЕНЫ";
           const todayClubs = CLUBS[jsDay] || [];
-          const nextClub = todayClubs.find(c => nowSec < toSec(c.time));
+          const nextClub = todayClubs.find(c => nowSec < toSec(c.start));
+          const activeClub = todayClubs.find(c => {
+            const parts = c.time.split("–");
+            return parts.length === 2 && nowSec >= toSec(parts[0]) && nowSec < toSec(parts[1]);
+          });
+          const shownClub = nextClub || activeClub || todayClubs[0];
 
-          if (nextClub) {
+          tagHtml = `<span class="pacman-runner">ᗧ • • •</span>`;
+          if (shownClub) {
             customMain = {
-              subject: nextClub.title,
-              room: nextClub.place,
-              timeRange: `Начало в ${nextClub.time}`
+              subject: shownClub.time,
+              room: shownClub.place,
+              timeRange: nextClub
+                ? `До начала: ${fmtLongDur(toSec(nextClub.start) - nowSec)}`
+                : shownClub.time
             };
-            timerText = `${clubPrefix(nextClub.title)}: ${fmtLongDur(toSec(nextClub.time) - nowSec)}`;
+            timerText = `${shownClub.title} • ${shownClub.time}`;
           } else {
-            targetDay = jsDay === 5 ? 1 : jsDay + 1;
-            list = LESSONS[targetDay];
-            activeIdx = 0;
-            timerText = "Все уроки и кружки сданы!";
+            customMain = {
+              subject: "Свободно",
+              room: "7 А класс",
+              timeRange: "Уроков нет"
+            };
+            timerText = "Кружков сегодня нет";
           }
         } else {
           const idx = list.findIndex(item => nowSec < toSec(BELLS[item.num].end));
