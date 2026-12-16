@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Школа • №14 (7 А)</title>
+  <style>
+    :root {
+      --bg: #050505;
+      --surface: #0e0e0e;
+      --surface-alt: #141414;
+      --surface-active: #181818;
+      --border: #242424;
+      --accent: #ffffff;
+      --accent-text: #050505;
+      --text: #ffffff;
+      --muted: #8e8e8e;
+      --nav-bg: #080808;
+    }
+
+    body[data-theme="light"] {
+      --bg: #f4f4f5;
+      --surface: #ffffff;
+      --surface-alt: #e4e4e7;
+      --surface-active: #ffffff;
+      --border: #d4d4d8;
+      --accent: #111111;
+      --accent-text: #ffffff;
+      --text: #111111;
+      --muted: #52525b;
+      --nav-bg: #ffffff;
+    }
+
+    body[data-theme="sky"] {
+      --bg: #e8f4fd;
+      --surface: #ffffff;
+      --surface-alt: #d6ecfb;
+      --surface-active: #f0f9ff;
+      --border: #bae0fa;
+      --accent: #0284c7;
+      --accent-text: #ffffff;
+      --text: #0c2d48;
+      --muted: #4b7799;
+      --nav-bg: #ffffff;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      padding: 16px 16px 86px;
+      line-height: 1.4;
+      user-select: none;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 14px;
+      gap: 8px;
+    }
+
+    .brand { font-size: 14px; font-weight: 800; letter-spacing: 0.1em; }
+    .subbrand { font-size: 11px; color: var(--muted); }
+
+    .top-controls { display: flex; align-items: center; gap: 6px; }
+
+    .theme-btn {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 5px 10px;
+      border: 1px solid var(--accent);
+      border-radius: 999px;
+      background: var(--accent);
+      color: var(--accent-text);
+      cursor: pointer;
+    }
+
+    .clock {
+      font-variant-numeric: tabular-nums;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--surface);
+    }
+
+    .hero {
+      background: var(--surface);
+      border: 1.5px solid var(--accent);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.95fr;
+      gap: 12px;
+    }
+
+    .hero-tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      color: var(--accent-text);
+      background: var(--accent);
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    .hero-title { font-size: 18px; font-weight: 800; line-height: 1.2; margin-bottom: 4px; }
+    .hero-room {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 8px;
+      background: var(--surface-alt);
+      color: var(--text);
+      margin-bottom: 12px;
+    }
+
+    .hero-time { font-variant-numeric: tabular-nums; font-size: 22px; font-weight: 800; }
+    .hero-timer { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .hero-right {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .next-label { font-size: 10px; font-weight: 800; letter-spacing: 0.1em; color: var(--muted); margin-bottom: 6px; }
+    .next-item { margin-bottom: 6px; }
+    .next-item:last-child { margin-bottom: 0; }
+    .next-subj { font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .next-meta { font-size: 10px; color: var(--muted); }
+
+    .days-tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 14px; }
+    .day-btn {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 0;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .day-btn.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 12px 0 8px 2px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 13px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .card.current { background: var(--surface-active); border: 1.5px solid var(--accent); }
+    .card.done { opacity: 0.45; }
+
+    .card-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .num {
+      width: 26px; height: 26px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 800; flex-shrink: 0;
+    }
+    .card.current .num { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+
+    .subject { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .room { font-size: 11px; color: var(--muted); }
+    .time-badge { font-variant-numeric: tabular-nums; font-size: 11px; color: var(--muted); text-align: right; flex-shrink: 0; }
+    .card.current .time-badge { color: var(--accent); font-weight: 700; }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .assistant-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .assistant-q {
+      width: 100%;
+      text-align: left;
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    .assistant-ans {
+      background: var(--bg);
+      border: 1.5px solid var(--accent);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 13px;
+      line-height: 1.45;
+      margin-top: 8px;
+    }
+
+    .theme-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .theme-option {
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 6px;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+    }
+    .theme-option.selected {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+    }
+
+    .sms-input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      padding: 10px 12px;
+      font-size: 14px;
+      margin: 8px 0;
+    }
+    .btn-white {
+      width: 100%;
+      background: var(--accent);
+      color: var(--accent-text);
+      border: none;
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .bottom-nav {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      background: var(--nav-bg);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      padding: 10px 16px;
+      gap: 10px;
+    }
+    .nav-btn {
+      background: var(--surface-alt);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .nav-btn.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div>
+      <div class="brand">ШКОЛА</div>
+      <div class="subbrand">Школа №14 • 7 А класс</div>
+    </div>
+    <div class="top-controls">
+      <button class="theme-btn" id="themeCycleBtn" onclick="cycleTheme()">Тёмная</button>
+      <div class="clock" id="clock">--:--:--</div>
+    </div>
+  </div>
+
+  <div class="panel active" id="tabSchedule">
+    <div class="hero">
+      <div>
+        <div class="hero-tag" id="heroTag">СЛЕДУЮЩИЙ УРОК</div>
+        <div class="hero-title" id="heroTitle">Вероятность и статистика</div>
+        <div class="hero-room" id="heroRoom">каб. 36</div>
+        <div class="hero-time" id="heroTime">8:30 – 9:10</div>
+        <div class="hero-timer" id="heroTimer">Загрузка...</div>
+      </div>
+      <div class="hero-right">
+        <div class="next-label">ДАЛЬШЕ</div>
+        <div id="heroNextList"></div>
+      </div>
+    </div>
+
+    <div class="days-tabs" id="daysTabs">
+      <button class="day-btn" data-day="1">ПН</button>
+      <button class="day-btn" data-day="2">ВТ</button>
+      <button class="day-btn" data-day="3">СР</button>
+      <button class="day-btn" data-day="4">ЧТ</button>
+      <button class="day-btn" data-day="5">ПТ</button>
+    </div>
+
+    <div id="scheduleContainer"></div>
+  </div>
+
+  <div class="panel" id="tabAssistant">
+    <div class="assistant-box">
+      <div class="section-title" style="margin-top:0">Выбор темы оформления (3 темы)</div>
+      <div class="theme-grid">
+        <button class="theme-option" data-th="dark" onclick="applyTheme('dark')">1. Тёмная</button>
+        <button class="theme-option" data-th="light" onclick="applyTheme('light')">2. Светлая</button>
+        <button class="theme-option" data-th="sky" onclick="applyTheme('sky')">3. Голубо-белая</button>
+      </div>
+    </div>
+
+    <div class="assistant-box">
+      <div class="section-title" style="margin-top:0">Помощник по расписанию</div>
+      <button class="assistant-q" onclick="askAssistant('now')">Какой сейчас урок и сколько до звонка?</button>
+      <button class="assistant-q" onclick="askAssistant('clubs')">Какие кружки сегодня и во сколько?</button>
+      <button class="assistant-q" onclick="askAssistant('bells')">Напомни расписание перемен</button>
+      <div class="assistant-ans" id="assistantReply">Выбери вопрос выше — Помощник подскажет по расписанию 7 А класса.</div>
+    </div>
+
+    <div class="assistant-box">
+      <div class="section-title" style="margin-top:0">SMS-напоминание за 1 час до кружка</div>
+      <div class="room">Напоминание срабатывает за 60 минут до начала (Английский в 15:00, Тренировка в 17:00, Картинг в 18:30).</div>
+      <input class="sms-input" id="smsPhoneInput" type="tel" placeholder="+7 (999) 000-00-00" />
+      <button class="btn-white" onclick="savePhone()">Сохранить номер для SMS</button>
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <button class="nav-btn active" id="navSchedule" onclick="switchTab('schedule')">Расписание</button>
+    <button class="nav-btn" id="navAssistant" onclick="switchTab('assistant')">Помощник</button>
+  </div>
+
+  <script>
+    const THEMES = ["dark", "light", "sky"];
+    const THEME_NAMES = {
+      dark: "Тёмная",
+      light: "Светлая",
+      sky: "Голубо-белая"
+    };
+
+    function applyTheme(name) {
+      const th = THEMES.includes(name) ? name : "dark";
+      document.body.setAttribute("data-theme", th);
+      document.getElementById("themeCycleBtn").textContent = THEME_NAMES[th];
+      document.querySelectorAll(".theme-option").forEach(btn => {
+        btn.classList.toggle("selected", btn.dataset.th === th);
+      });
+      try { localStorage.setItem("mono_edu_theme", th); } catch (e) {}
+    }
+
+    function cycleTheme() {
+      const cur = document.body.getAttribute("data-theme") || "dark";
+      const next = THEMES[(THEMES.indexOf(cur) + 1) % THEMES.length];
+      applyTheme(next);
+    }
+
+    const BELLS = {
+      0: { start: "07:45", end: "08:25", label: "Внеур." },
+      1: { start: "08:30", end: "09:10", label: "1" },
+      2: { start: "09:15", end: "09:55", label: "2" },
+      3: { start: "10:15", end: "10:55", label: "3" },
+      4: { start: "11:15", end: "11:55", label: "4" },
+      5: { start: "12:05", end: "12:45", label: "5" },
+      6: { start: "12:55", end: "13:35", label: "6" },
+      7: { start: "13:45", end: "14:25", label: "7" }
+    };
+
+    const LESSONS = {
+      1: [
+        { num: 0, subject: "Разговоры о важном", room: "39" },
+        { num: 1, subject: "Вероятность и статистика", room: "36" },
+        { num: 2, subject: "История", room: "27" },
+        { num: 3, subject: "Ин.яз.(англ.)", room: "9" },
+        { num: 4, subject: "Русский язык", room: "33" },
+        { num: 5, subject: "Алгебра", room: "36" },
+        { num: 6, subject: "География", room: "31" },
+        { num: 7, subject: "Физ.культура", room: "Спортзал" }
+      ],
+      2: [
+        { num: 0, subject: "Алгоритмика", room: "9" },
+        { num: 1, subject: "Геометрия", room: "36" },
+        { num: 2, subject: "История", room: "27" },
+        { num: 3, subject: "Литература", room: "33" },
+        { num: 4, subject: "Физика", room: "18" },
+        { num: 5, subject: "Информатика", room: "21" },
+        { num: 6, subject: "Мир химии", room: "38" }
+      ],
+      3: [
+        { num: 0, subject: "Обучение служением. Первые", room: "27" },
+        { num: 1, subject: "Ин.яз.(англ.)", room: "27" },
+        { num: 2, subject: "Русский язык", room: "33" },
+        { num: 3, subject: "Биология", room: "31" },
+        { num: 4, subject: "История", room: "27" },
+        { num: 5, subject: "Алгебра", room: "36" },
+        { num: 6, subject: "Труд (технология)", room: "35" },
+        { num: 7, subject: "Труд (технология)", room: "35/39" }
+      ],
+      4: [
+        { num: 0, subject: "Россия - мои горизонты", room: "39" },
+        { num: 1, subject: "ИЗО", room: "14" },
+        { num: 2, subject: "Физика", room: "18" },
+        { num: 3, subject: "Русский язык", room: "33" },
+        { num: 4, subject: "Ин.яз.(англ.)", room: "9" },
+        { num: 5, subject: "Геометрия", room: "36" },
+        { num: 6, subject: "Физ.культура", room: "Спортзал" }
+      ],
+      5: [
+        { num: 0, subject: "Функциональная грамотность", room: "35" },
+        { num: 1, subject: "Физ.культура", room: "Спортзал" },
+        { num: 2, subject: "География", room: "31" },
+        { num: 3, subject: "Русский язык", room: "33" },
+        { num: 4, subject: "Музыка", room: "28" },
+        { num: 5, subject: "Литература", room: "33" },
+        { num: 6, subject: "Алгебра", room: "36" }
+      ]
+    };
+
+    const CLUBS = {
+      1: [
+        { title: "Английский", time: "16:00", remind: "15:00", place: "Курсы" },
+        { title: "Тренировка", time: "18:00", remind: "17:00", place: "Секция" }
+      ],
+      2: [
+        { title: "Картинг", time: "19:30", remind: "18:30", place: "Картодром" }
+      ],
+      3: [
+        { title: "Тренировка", time: "18:00", remind: "17:00", place: "Секция" }
+      ],
+      4: [
+        { title: "Английский", time: "16:00", remind: "15:00", place: "Курсы" }
+      ],
+      5: [
+        { title: "Тренировка", time: "18:00", remind: "17:00", place: "Секция" }
+      ]
+    };
+
+    let selectedDay = (() => {
+      const d = new Date().getDay();
+      return (d >= 1 && d <= 5) ? d : 1;
+    })();
+
+    function toSec(hhmm) {
+      const [h, m] = hhmm.split(":").map(Number);
+      return h * 3600 + m * 60;
+    }
+
+    function fmtRoom(r) {
+      return /^[0-9/]+$/.test(r) ? `каб. ${r}` : r;
+    }
+
+    function fmtDur(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+    }
+
+    function updateHero() {
+      const now = new Date();
+      const jsDay = now.getDay();
+      const nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+
+      document.getElementById("clock").textContent =
+        `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}:${String(now.getSeconds()).padStart(2, "0")}`;
+
+      let targetDay = (jsDay >= 1 && jsDay <= 5) ? jsDay : 1;
+      let list = LESSONS[targetDay];
+      let activeIdx = 0;
+      let tag = "СЛЕДУЮЩИЙ УРОК";
+      let timerText = "В понедельник";
+
+      if (jsDay >= 1 && jsDay <= 5) {
+        const lastBell = BELLS[list[list.length - 1].num];
+        if (nowSec >= toSec(lastBell.end)) {
+          targetDay = jsDay === 5 ? 1 : jsDay + 1;
+          list = LESSONS[targetDay];
+          activeIdx = 0;
+          timerText = targetDay === 1 ? "В понедельник" : "Завтра";
+        } else {
+          const idx = list.findIndex(item => nowSec < toSec(BELLS[item.num].end));
+          activeIdx = idx >= 0 ? idx : 0;
+          const b = BELLS[list[activeIdx].num];
+          if (nowSec >= toSec(b.start)) {
+            tag = "СЕЙЧАС ИДЁТ";
+            timerText = `До конца: ${fmtDur(toSec(b.end) - nowSec)}`;
+          } else {
+            tag = "СЛЕДУЮЩИЙ УРОК";
+            timerText = `Через ${fmtDur(toSec(b.start) - nowSec)}`;
+          }
+        }
+      }
+
+      const main = list[activeIdx];
+      const mainBell = BELLS[main.num];
+
+      document.getElementById("heroTag").textContent = tag;
+      document.getElementById("heroTitle").textContent = main.subject;
+      document.getElementById("heroRoom").textContent = fmtRoom(main.room);
+      document.getElementById("heroTime").textContent = `${mainBell.start} – ${mainBell.end}`;
+      document.getElementById("heroTimer").textContent = timerText;
+
+      const nextBox = document.getElementById("heroNextList");
+      let nextHtml = "";
+      for (let i = 1; i <= 3; i++) {
+        const nxt = list[activeIdx + i];
+        if (nxt) {
+          const nb = BELLS[nxt.num];
+          nextHtml += `
+            <div class="next-item">
+              <div class="next-subj">${nxt.subject}</div>
+              <div class="next-meta">${nb.start} • ${fmtRoom(nxt.room)}</div>
+            </div>
+          `;
+        }
+      }
+      nextBox.innerHTML = nextHtml || `<div class="next-meta">Уроки окончены</div>`;
+    }
+
+    function renderSchedule() {
+      document.querySelectorAll(".day-btn").forEach(btn => {
+        btn.classList.toggle("active", Number(btn.dataset.day) === selectedDay);
+      });
+
+      const lessons = LESSONS[selectedDay] || [];
+      const clubs = CLUBS[selectedDay] || [];
+      const now = new Date();
+      const nowSec = now.getHours() * 3600 + now.getMinutes() * 60;
+      const isToday = selectedDay === now.getDay();
+
+      let lessonsHtml = "";
+      lessons.forEach(item => {
+        const b = BELLS[item.num];
+        let cls = "";
+        if (isToday) {
+          if (nowSec >= toSec(b.start) && nowSec < toSec(b.end)) cls = "current";
+          else if (nowSec >= toSec(b.end)) cls = "done";
+        }
+        lessonsHtml += `
+          <div class="card ${cls}">
+            <div class="card-left">
+              <div class="num">${item.num === 0 ? "В" : item.num}</div>
+              <div>
+                <div class="subject">${item.subject}</div>
+                <div class="room">${fmtRoom(item.room)}</div>
+              </div>
+            </div>
+            <div class="time-badge">${b.start}<br>${b.end}</div>
+          </div>
+        `;
+      });
+
+      let clubsHtml = "";
+      clubs.forEach(c => {
+        clubsHtml += `
+          <div class="card">
+            <div class="card-left">
+              <div class="num">★</div>
+              <div>
+                <div class="subject">${c.title}</div>
+                <div class="room">${c.place} • SMS в ${c.remind}</div>
+              </div>
+            </div>
+            <div class="time-badge">${c.time}</div>
+          </div>
+        `;
+      });
+
+      document.getElementById("scheduleContainer").innerHTML = `
+        <div class="section-title">Уроки (7 А класс)</div>
+        ${lessonsHtml}
+        <div class="section-title">Кружки и секции (напоминание за 1 час)</div>
+        ${clubsHtml}
+      `;
+    }
+
+    function switchTab(tab) {
+      document.getElementById("tabSchedule").classList.toggle("active", tab === "schedule");
+      document.getElementById("tabAssistant").classList.toggle("active", tab === "assistant");
+      document.getElementById("navSchedule").classList.toggle("active", tab === "schedule");
+      document.getElementById("navAssistant").classList.toggle("active", tab === "assistant");
+    }
+
+    function askAssistant(type) {
+      const box = document.getElementById("assistantReply");
+      const d = new Date().getDay();
+      if (type === "bells") {
+        box.textContent = "1-я перемена — 5 мин (09:10–09:15), 2-я и 3-я — по 20 мин (09:55–10:15 и 10:55–11:15), остальные перемены — по 10 мин.";
+      } else if (type === "clubs") {
+        const list = CLUBS[d] || [];
+        box.textContent = list.length
+          ? "Сегодня: " + list.map(c => `${c.title} в ${c.time} (SMS-напоминание в ${c.remind})`).join("; ")
+          : "Сегодня кружков нет.";
+      } else {
+        const title = document.getElementById("heroTitle").textContent;
+        const room = document.getElementById("heroRoom").textContent;
+        const timer = document.getElementById("heroTimer").textContent;
+        box.textContent = `${title} (${room}) — ${timer}.`;
+      }
+    }
+
+    function savePhone() {
+      const val = document.getElementById("smsPhoneInput").value;
+      if (window.AndroidBridge) {
+        window.AndroidBridge.saveSmsPhone(val);
+      }
+      document.getElementById("assistantReply").textContent = "Номер для SMS-напоминаний сохранён: " + val;
+    }
+
+    document.getElementById("daysTabs").addEventListener("click", e => {
+      const btn = e.target.closest(".day-btn");
+      if (!btn) return;
+      selectedDay = Number(btn.dataset.day);
+      renderSchedule();
+    });
+
+    try {
+      applyTheme(localStorage.getItem("mono_edu_theme") || "dark");
+    } catch (e) {
+      applyTheme("dark");
+    }
+
+    if (window.AndroidBridge) {
+      document.getElementById("smsPhoneInput").value = window.AndroidBridge.getSmsPhone();
+    }
+
+    function tick() {
+      updateHero();
+      renderSchedule();
+    }
+    tick();
+    setInterval(tick, 1000);
+  </script>
+</body>
+</html>
