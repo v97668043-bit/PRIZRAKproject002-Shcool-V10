@@ -105,6 +105,21 @@ class MainActivity : AppCompatActivity() {
 
     inner class MonoBridge {
         @JavascriptInterface
+        fun setTheme(theme: String) {
+            getSharedPreferences("mono_edu_prefs", Context.MODE_PRIVATE)
+                .edit()
+                .putString("app_theme", theme)
+                .apply()
+            runOnUiThread { refreshWidgetNow() }
+        }
+
+        @JavascriptInterface
+        fun getTheme(): String {
+            return getSharedPreferences("mono_edu_prefs", Context.MODE_PRIVATE)
+                .getString("app_theme", "dark") ?: "dark"
+        }
+
+        @JavascriptInterface
         fun saveSmsPhone(phone: String) {
             getSharedPreferences("mono_edu_prefs", Context.MODE_PRIVATE)
                 .edit()
