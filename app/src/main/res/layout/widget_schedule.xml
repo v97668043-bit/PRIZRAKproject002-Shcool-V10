@@ -18,7 +18,7 @@
             android:id="@+id/widget_header"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="СЛЕДУЮЩИЙ УРОК"
+            android:text="ДО ЗВОНКА"
             android:textColor="#A0A0A0"
             android:textSize="10sp"
             android:textStyle="bold" />
@@ -76,12 +76,12 @@
             </LinearLayout>
         </LinearLayout>
 
-        <TextView
+        <Chronometer
             android:id="@+id/widget_timer"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:text="8:30 – 9:10"
+            android:layout_marginTop="8dp"
+            android:countDown="true"
             android:textColor="#FFFFFF"
             android:textSize="20sp"
             android:textStyle="bold" />
@@ -91,7 +91,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="1dp"
-            android:text="В понедельник"
+            android:text="8:30 – 9:10"
             android:textColor="#BDBDBD"
             android:textSize="11sp" />
 
