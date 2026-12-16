@@ -79,6 +79,12 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             else -> emptyList()
         }
 
+        private fun formatMin(totalMin: Int): String {
+            val h = (totalMin / 60) % 24
+            val m = totalMin % 60
+            return String.format("%02d:%02d", h, m)
+        }
+
         private fun isAfterTrainingUntilEight(dayOfWeek: Int, nowMin: Int): Boolean {
             val eightMin = 8 * 60
             val todayTraining = slotsForDay(dayOfWeek).firstOrNull {
@@ -161,7 +167,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
         }
 
         private fun startLiveCountdown(views: RemoteViews, remainMs: Long, format: String) {
-            views.setTextViewTextSize(R.id.widget_timer, TypedValue.COMPLEX_UNIT_SP, 34f)
+            views.setTextViewTextSize(R.id.widget_timer, TypedValue.COMPLEX_UNIT_SP, 36f)
             val baseElapsed = SystemClock.elapsedRealtime() + remainMs
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
                 views.setChronometerCountDown(R.id.widget_timer, true)
@@ -170,7 +176,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
         }
 
         private fun stopChronometer(views: RemoteViews, text: String) {
-            views.setTextViewTextSize(R.id.widget_timer, TypedValue.COMPLEX_UNIT_SP, 34f)
+            views.setTextViewTextSize(R.id.widget_timer, TypedValue.COMPLEX_UNIT_SP, 28f)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
                 views.setChronometerCountDown(R.id.widget_timer, false)
             }
@@ -301,6 +307,25 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             views.setTextColor(R.id.widget_next_3_meta, mutedColor)
         }
 
+        private fun setMazeVisibility(views: RemoteViews, showMaze: Boolean, currentTheme: String) {
+            if (showMaze) {
+                val step = ((System.currentTimeMillis() / 350L) % 64L).toInt()
+                val mouthOpen = (step % 2) == 0
+                val mazeColor = when (currentTheme) {
+                    "light" -> Color.parseColor("#111111")
+                    "sky" -> Color.parseColor("#0284C7")
+                    else -> Color.WHITE
+                }
+                views.setImageViewBitmap(
+                    R.id.widget_maze_bg,
+                    buildFullWidgetMazeBitmap(360, 220, step, mouthOpen, mazeColor)
+                )
+                views.setViewVisibility(R.id.widget_maze_bg, View.VISIBLE)
+            } else {
+                views.setViewVisibility(R.id.widget_maze_bg, View.GONE)
+            }
+        }
+
         fun updateAppWidget(
             context: Context,
             appWidgetManager: AppWidgetManager,
@@ -317,60 +342,79 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 val nowMin = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
                 val todayLessons = ScheduleRepository.getLessonsForDay(today)
                 val todaySlots = slotsForDay(today)
-
-                val step = ((System.currentTimeMillis() / 350L) % 64L).toInt()
-                val mouthOpen = (step % 2) == 0
-                val mazeColor = when (currentTheme) {
-                    "light" -> Color.parseColor("#111111")
-                    "sky" -> Color.parseColor("#0284C7")
-                    else -> Color.WHITE
-                }
-                views.setImageViewBitmap(
-                    R.id.widget_maze_bg,
-                    buildFullWidgetMazeBitmap(360, 220, step, mouthOpen, mazeColor)
-                )
-
                 val afterTraining = isAfterTrainingUntilEight(today, nowMin)
 
                 if (todayLessons.isNotEmpty() && nowMin >= todayLessons.last().endMin) {
-                    launchEffect = "maze_pacman"
+                    // После основных уроков: главное — отсчёт до доп. занятия или до начала уроков, ниже — время начала
                     applyWidgetTheme(views, currentTheme, isBreak = false)
-
                     views.setViewVisibility(R.id.widget_right_panel, View.GONE)
-                    views.setViewVisibility(R.id.widget_icon_badge, View.GONE)
-                    views.setViewVisibility(R.id.widget_room, View.GONE)
-                    views.setViewVisibility(R.id.widget_status, View.GONE)
 
                     val upcomingSlot = todaySlots.firstOrNull { nowMin < it.startMin }
                     val activeSlot = todaySlots.firstOrNull { nowMin in it.startMin until it.endMin }
 
-                    views.setTextViewText(R.id.widget_header, if (afterTraining) "ПОСЛЕ ТРЕНИРОВКИ" else "ЛАБИРИНТ")
-
                     if (upcomingSlot != null) {
+                        setMazeVisibility(views, showMaze = false, currentTheme = currentTheme)
+                        views.setViewVisibility(R.id.widget_icon_badge, View.VISIBLE)
+                        views.setViewVisibility(R.id.widget_status, View.VISIBLE)
+                        views.setViewVisibility(R.id.widget_room, View.VISIBLE)
+
                         val remainMs = millisUntilMinuteOfDay(upcomingSlot.startMin)
-                        startLiveCountdown(views, remainMs, "До кружка: %s")
-                        views.setTextViewText(R.id.widget_subline, "${upcomingSlot.title} • ${upcomingSlot.timeText}")
+                        views.setTextViewText(R.id.widget_header, "ДО НАЧАЛА ДОП. ЗАНЯТИЯ")
+                        startLiveCountdown(views, remainMs, "%s")
+                        views.setTextViewText(R.id.widget_subline, "Начало в ${formatMin(upcomingSlot.startMin)}")
+                        views.setTextViewText(R.id.widget_icon_badge, "★")
+                        views.setTextViewText(R.id.widget_status, upcomingSlot.title)
+                        views.setTextViewText(R.id.widget_room, upcomingSlot.place)
+                        views.setTextViewText(R.id.widget_dots, upcomingSlot.timeText)
                     } else if (activeSlot != null) {
+                        setMazeVisibility(views, showMaze = false, currentTheme = currentTheme)
+                        views.setViewVisibility(R.id.widget_icon_badge, View.VISIBLE)
+                        views.setViewVisibility(R.id.widget_status, View.VISIBLE)
+                        views.setViewVisibility(R.id.widget_room, View.VISIBLE)
+
                         val remainMs = millisUntilMinuteOfDay(activeSlot.endMin)
-                        startLiveCountdown(views, remainMs, "Осталось: %s")
-                        views.setTextViewText(R.id.widget_subline, "${activeSlot.title} • ${activeSlot.timeText}")
+                        views.setTextViewText(R.id.widget_header, "ИДЁТ ДОП. ЗАНЯТИЕ")
+                        startLiveCountdown(views, remainMs, "%s")
+                        views.setTextViewText(R.id.widget_subline, "Окончание в ${formatMin(activeSlot.endMin)}")
+                        views.setTextViewText(R.id.widget_icon_badge, "★")
+                        views.setTextViewText(R.id.widget_status, activeSlot.title)
+                        views.setTextViewText(R.id.widget_room, activeSlot.place)
+                        views.setTextViewText(R.id.widget_dots, activeSlot.timeText)
                     } else if (afterTraining) {
+                        // Иногда показываем Пакмена с лабиринтом в свободное время после тренировки
+                        setMazeVisibility(views, showMaze = true, currentTheme = currentTheme)
+                        views.setViewVisibility(R.id.widget_icon_badge, View.GONE)
+                        views.setViewVisibility(R.id.widget_room, View.GONE)
+                        views.setViewVisibility(R.id.widget_status, View.VISIBLE)
+
+                        views.setTextViewText(R.id.widget_header, "ПОСЛЕ ТРЕНИРОВКИ")
                         stopChronometer(views, "Уроки начало в 8:00")
-                        views.setTextViewText(R.id.widget_subline, "Уроки начало в 8:00")
+                        views.setTextViewText(R.id.widget_subline, "Начало в 08:00")
+                        views.setTextViewText(R.id.widget_status, "Отдых после тренировки")
+                        views.setTextViewText(R.id.widget_dots, "Школа №14 • 7 А")
                     } else {
+                        // Свободное время после школы: показываем Пакмена с лабиринтом + отсчёт до начала уроков
+                        setMazeVisibility(views, showMaze = true, currentTheme = currentTheme)
+                        views.setViewVisibility(R.id.widget_icon_badge, View.GONE)
+                        views.setViewVisibility(R.id.widget_room, View.GONE)
+                        views.setViewVisibility(R.id.widget_status, View.VISIBLE)
+
                         val daysAhead = if (today == Calendar.FRIDAY) 3 else 1
                         val nextDay = nextSchoolDay(today)
                         val nextLessons = ScheduleRepository.getLessonsForDay(nextDay)
                         val firstNext = nextLessons.firstOrNull()
-                        val remainMs = millisUntilMinuteOfDay(firstNext?.startMin ?: (7 * 60 + 45), daysAhead)
-                        startLiveCountdown(views, remainMs, "До урока: %s")
-                        views.setTextViewText(
-                            R.id.widget_subline,
-                            todaySlots.lastOrNull()?.let { "${it.title} • ${it.timeText}" } ?: "Доп. кружков больше нет"
-                        )
-                    }
+                        val startMin = firstNext?.startMin ?: (7 * 60 + 45)
+                        val remainMs = millisUntilMinuteOfDay(startMin, daysAhead)
 
-                    views.setTextViewText(R.id.widget_dots, if (afterTraining) "Уроки начало в 8:00" else "ᗧ • • • •")
+                        views.setTextViewText(R.id.widget_header, "ДО НАЧАЛА УРОКОВ")
+                        startLiveCountdown(views, remainMs, "%s")
+                        views.setTextViewText(R.id.widget_subline, "Начало в ${formatMin(startMin)}")
+                        views.setTextViewText(
+                            R.id.widget_status,
+                            firstNext?.subject ?: "Уроки начало в 8:00"
+                        )
+                        views.setTextViewText(R.id.widget_dots, ScheduleRepository.dayGenitive(nextDay))
+                    }
                 } else {
                     views.setViewVisibility(R.id.widget_right_panel, View.VISIBLE)
                     views.setViewVisibility(R.id.widget_icon_badge, View.VISIBLE)
@@ -380,34 +424,38 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     var targetDay = today
                     var lessons = todayLessons
                     var activeIdx = 0
-                    var headerLabel = "СЛЕДУЮЩИЙ УРОК"
-                    var dayLabel = ScheduleRepository.dayGenitive(targetDay)
+                    var headerLabel = "ДО НАЧАЛА УРОКА"
+                    var sublineText = "Начало в 07:45"
                     var isBreakNow = false
                     var isLessonNow = false
 
                     if (lessons.isEmpty()) {
                         targetDay = nextSchoolDay(today)
                         lessons = ScheduleRepository.getLessonsForDay(targetDay)
-                        dayLabel = ScheduleRepository.dayGenitive(targetDay)
+                        val first = lessons.firstOrNull()
+                        headerLabel = "ДО НАЧАЛА УРОКОВ"
+                        sublineText = "Начало в ${first?.startFormatted() ?: "08:00"} (${ScheduleRepository.dayGenitive(targetDay)})"
                     } else {
                         val found = lessons.indexOfFirst { nowMin < it.endMin }
                         activeIdx = if (found >= 0) found else 0
                         val current = lessons[activeIdx]
                         if (nowMin in current.startMin until current.endMin) {
                             isLessonNow = true
-                            headerLabel = "СЕЙЧАС ИДЁТ"
-                            dayLabel = current.timeRange()
+                            headerLabel = "ДО КОНЦА УРОКА"
+                            sublineText = "Идёт: ${current.timeRange()}"
                         } else if (activeIdx > 0 && nowMin >= lessons[activeIdx - 1].endMin) {
                             isBreakNow = true
                             launchEffect = "bell"
-                            headerLabel = "🔔 ЗВОНОК • ПЕРЕМЕНА"
-                            dayLabel = "След. в ${current.startFormatted()}"
+                            headerLabel = "🔔 ПЕРЕМЕНА • ДО УРОКА"
+                            sublineText = "Начало в ${current.startFormatted()}"
                         } else {
-                            headerLabel = "СЛЕДУЮЩИЙ УРОК"
-                            dayLabel = "Сегодня • ${current.timeRange()}"
+                            headerLabel = "ДО НАЧАЛА УРОКА"
+                            sublineText = "Начало в ${current.startFormatted()}"
                         }
                     }
 
+                    // Пакмен на виджете появляется только иногда (во время перемены), на уроках скрыт
+                    setMazeVisibility(views, showMaze = isBreakNow, currentTheme = currentTheme)
                     applyWidgetTheme(views, currentTheme, isBreak = isBreakNow)
 
                     if (lessons.isNotEmpty()) {
@@ -419,32 +467,28 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                         }
 
                         views.setTextViewText(R.id.widget_header, headerLabel)
+                        views.setTextViewText(R.id.widget_subline, sublineText)
                         views.setTextViewText(
                             R.id.widget_icon_badge,
                             if (isBreakNow) "🔔" else if (mainLesson.number == 0) "В" else mainLesson.number.toString()
                         )
                         views.setTextViewText(R.id.widget_status, mainLesson.subject)
                         views.setTextViewText(R.id.widget_room, roomText)
-                        views.setTextViewText(R.id.widget_subline, dayLabel)
 
                         if (todayLessons.isNotEmpty()) {
                             val targetMin = if (isLessonNow) mainLesson.endMin else mainLesson.startMin
                             val remainMs = millisUntilMinuteOfDay(targetMin)
-                            val prefix = if (isLessonNow) "До звонка: %s" else "До урока: %s"
-                            startLiveCountdown(views, remainMs, prefix)
+                            startLiveCountdown(views, remainMs, "%s")
                         } else {
                             val daysAhead = if (today == Calendar.SATURDAY) 2 else 1
                             val remainMs = millisUntilMinuteOfDay(mainLesson.startMin, daysAhead)
-                            startLiveCountdown(views, remainMs, "До урока: %s")
+                            startLiveCountdown(views, remainMs, "%s")
                         }
 
                         val dots = lessons.indices.joinToString(" ") { idx ->
                             if (idx == activeIdx) "●" else "○"
                         }
-                        views.setTextViewText(
-                            R.id.widget_dots,
-                            if (afterTraining) "$dots • Уроки начало в 8:00" else dots
-                        )
+                        views.setTextViewText(R.id.widget_dots, dots)
 
                         val nextIds = listOf(
                             Pair(R.id.widget_next_1_title, R.id.widget_next_1_meta),
@@ -463,24 +507,17 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                                     nextLesson.room
                                 }
                                 views.setTextViewText(titleId, nextLesson.subject)
-                                views.setTextViewText(metaId, "${nextLesson.startFormatted()} • $r")
+                                views.setTextViewText(metaId, "Начало в ${nextLesson.startFormatted()} • $r")
                             } else {
                                 val firstSlot = todaySlots.firstOrNull()
                                 if (!shownEndBanner && firstSlot != null) {
                                     shownEndBanner = true
                                     views.setTextViewText(titleId, firstSlot.title)
-                                    views.setTextViewText(
-                                        metaId,
-                                        if (afterTraining && firstSlot.title.contains("трениров", ignoreCase = true)) {
-                                            "Уроки начало в 8:00"
-                                        } else {
-                                            "${firstSlot.timeText} • ${firstSlot.place}"
-                                        }
-                                    )
+                                    views.setTextViewText(metaId, "Начало в ${formatMin(firstSlot.startMin)} • ${firstSlot.place}")
                                 } else if (!shownEndBanner) {
                                     shownEndBanner = true
-                                    views.setTextViewText(titleId, if (afterTraining) "Уроки начало в 8:00" else "—")
-                                    views.setTextViewText(metaId, if (afterTraining) "После тренировки" else "Уроки окончены")
+                                    views.setTextViewText(titleId, "—")
+                                    views.setTextViewText(metaId, "Уроки окончены")
                                 } else {
                                     views.setTextViewText(titleId, "")
                                     views.setTextViewText(metaId, "")
