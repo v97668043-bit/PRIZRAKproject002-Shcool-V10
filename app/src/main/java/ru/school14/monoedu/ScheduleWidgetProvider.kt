@@ -13,7 +13,6 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.os.Build
 import android.os.SystemClock
-import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import java.util.Calendar
@@ -166,17 +165,16 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             return (target.timeInMillis - now.timeInMillis).coerceAtLeast(1000L)
         }
 
-        private fun startLiveCountdown(views: RemoteViews, remainMs: Long, format: String) {
-            views.setTextViewTextSize(R.id.widget_timer, TypedValue.COMPLEX_UNIT_SP, 36f)
-            val baseElapsed = SystemClock.elapsedRealtime() + remainMs
+        private fun startLiveCountdown(views: RemoteViews, remainMs: Long) {
+            val safeRemain = remainMs.coerceAtLeast(1000L)
+            val baseElapsed = SystemClock.elapsedRealtime() + safeRemain
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
                 views.setChronometerCountDown(R.id.widget_timer, true)
             }
-            views.setChronometer(R.id.widget_timer, baseElapsed, format, true)
+            views.setChronometer(R.id.widget_timer, baseElapsed, null, true)
         }
 
         private fun stopChronometer(views: RemoteViews, text: String) {
-            views.setTextViewTextSize(R.id.widget_timer, TypedValue.COMPLEX_UNIT_SP, 28f)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
                 views.setChronometerCountDown(R.id.widget_timer, false)
             }
@@ -345,7 +343,6 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 val afterTraining = isAfterTrainingUntilEight(today, nowMin)
 
                 if (todayLessons.isNotEmpty() && nowMin >= todayLessons.last().endMin) {
-                    // После основных уроков: главное — отсчёт до доп. занятия или до начала уроков, ниже — время начала
                     applyWidgetTheme(views, currentTheme, isBreak = false)
                     views.setViewVisibility(R.id.widget_right_panel, View.GONE)
 
@@ -360,7 +357,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
 
                         val remainMs = millisUntilMinuteOfDay(upcomingSlot.startMin)
                         views.setTextViewText(R.id.widget_header, "ДО НАЧАЛА ДОП. ЗАНЯТИЯ")
-                        startLiveCountdown(views, remainMs, "%s")
+                        startLiveCountdown(views, remainMs)
                         views.setTextViewText(R.id.widget_subline, "Начало в ${formatMin(upcomingSlot.startMin)}")
                         views.setTextViewText(R.id.widget_icon_badge, "★")
                         views.setTextViewText(R.id.widget_status, upcomingSlot.title)
@@ -374,26 +371,26 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
 
                         val remainMs = millisUntilMinuteOfDay(activeSlot.endMin)
                         views.setTextViewText(R.id.widget_header, "ИДЁТ ДОП. ЗАНЯТИЕ")
-                        startLiveCountdown(views, remainMs, "%s")
+                        startLiveCountdown(views, remainMs)
                         views.setTextViewText(R.id.widget_subline, "Окончание в ${formatMin(activeSlot.endMin)}")
                         views.setTextViewText(R.id.widget_icon_badge, "★")
                         views.setTextViewText(R.id.widget_status, activeSlot.title)
                         views.setTextViewText(R.id.widget_room, activeSlot.place)
                         views.setTextViewText(R.id.widget_dots, activeSlot.timeText)
                     } else if (afterTraining) {
-                        // Иногда показываем Пакмена с лабиринтом в свободное время после тренировки
                         setMazeVisibility(views, showMaze = true, currentTheme = currentTheme)
                         views.setViewVisibility(R.id.widget_icon_badge, View.GONE)
                         views.setViewVisibility(R.id.widget_room, View.GONE)
                         views.setViewVisibility(R.id.widget_status, View.VISIBLE)
 
+                        val addDays = if (nowMin >= 8 * 60) 1 else 0
+                        val remainMs = millisUntilMinuteOfDay(8 * 60, addDays)
                         views.setTextViewText(R.id.widget_header, "ПОСЛЕ ТРЕНИРОВКИ")
-                        stopChronometer(views, "Уроки начало в 8:00")
-                        views.setTextViewText(R.id.widget_subline, "Начало в 08:00")
+                        startLiveCountdown(views, remainMs)
+                        views.setTextViewText(R.id.widget_subline, "Уроки начало в 8:00")
                         views.setTextViewText(R.id.widget_status, "Отдых после тренировки")
                         views.setTextViewText(R.id.widget_dots, "Школа №14 • 7 А")
                     } else {
-                        // Свободное время после школы: показываем Пакмена с лабиринтом + отсчёт до начала уроков
                         setMazeVisibility(views, showMaze = true, currentTheme = currentTheme)
                         views.setViewVisibility(R.id.widget_icon_badge, View.GONE)
                         views.setViewVisibility(R.id.widget_room, View.GONE)
@@ -407,7 +404,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                         val remainMs = millisUntilMinuteOfDay(startMin, daysAhead)
 
                         views.setTextViewText(R.id.widget_header, "ДО НАЧАЛА УРОКОВ")
-                        startLiveCountdown(views, remainMs, "%s")
+                        startLiveCountdown(views, remainMs)
                         views.setTextViewText(R.id.widget_subline, "Начало в ${formatMin(startMin)}")
                         views.setTextViewText(
                             R.id.widget_status,
@@ -454,7 +451,6 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                         }
                     }
 
-                    // Пакмен на виджете появляется только иногда (во время перемены), на уроках скрыт
                     setMazeVisibility(views, showMaze = isBreakNow, currentTheme = currentTheme)
                     applyWidgetTheme(views, currentTheme, isBreak = isBreakNow)
 
@@ -478,11 +474,11 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                         if (todayLessons.isNotEmpty()) {
                             val targetMin = if (isLessonNow) mainLesson.endMin else mainLesson.startMin
                             val remainMs = millisUntilMinuteOfDay(targetMin)
-                            startLiveCountdown(views, remainMs, "%s")
+                            startLiveCountdown(views, remainMs)
                         } else {
                             val daysAhead = if (today == Calendar.SATURDAY) 2 else 1
                             val remainMs = millisUntilMinuteOfDay(mainLesson.startMin, daysAhead)
-                            startLiveCountdown(views, remainMs, "%s")
+                            startLiveCountdown(views, remainMs)
                         }
 
                         val dots = lessons.indices.joinToString(" ") { idx ->
