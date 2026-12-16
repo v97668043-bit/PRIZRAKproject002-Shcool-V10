@@ -10,6 +10,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.os.Build
 import android.os.SystemClock
+import android.view.View
 import android.widget.RemoteViews
 import java.util.Calendar
 
@@ -39,7 +40,8 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
         val action = intent.action
         if (action == ACTION_BELL_TICK ||
             action == Intent.ACTION_BOOT_COMPLETED ||
-            action == Intent.ACTION_TIME_CHANGED
+            action == Intent.ACTION_TIME_CHANGED ||
+            action == AppWidgetManager.ACTION_APPWIDGET_UPDATE
         ) {
             val mgr = AppWidgetManager.getInstance(context)
             val ids = mgr.getAppWidgetIds(ComponentName(context, ScheduleWidgetProvider::class.java))
@@ -125,18 +127,45 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             }
         }
 
-        private fun millisUntilMinuteOfDay(targetMin: Int): Long {
+        private fun millisUntilMinuteOfDay(targetMin: Int, addDays: Int = 0): Long {
             val now = Calendar.getInstance()
             val target = Calendar.getInstance().apply {
+                if (addDays > 0) add(Calendar.DAY_OF_YEAR, addDays)
                 set(Calendar.HOUR_OF_DAY, targetMin / 60)
                 set(Calendar.MINUTE, targetMin % 60)
                 set(Calendar.SECOND, 0)
                 set(Calendar.MILLISECOND, 0)
             }
-            return (target.timeInMillis - now.timeInMillis).coerceAtLeast(0L)
+            return (target.timeInMillis - now.timeInMillis).coerceAtLeast(1000L)
         }
 
-        private fun applyWidgetTheme(views: RemoteViews, theme: String, isAfterSchool: Boolean, isBreak: Boolean) {
+        private fun startLiveCountdown(views: RemoteViews, remainMs: Long, format: String) {
+            val baseElapsed = SystemClock.elapsedRealtime() + remainMs
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                views.setChronometerCountDown(R.id.widget_timer, true)
+            }
+            views.setChronometer(R.id.widget_timer, baseElapsed, format, true)
+        }
+
+        private fun stopChronometer(views: RemoteViews, text: String) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                views.setChronometerCountDown(R.id.widget_timer, false)
+            }
+            views.setChronometer(R.id.widget_timer, SystemClock.elapsedRealtime(), text, false)
+        }
+
+        private fun buildMazeRow(step: Int, rowIndex: Int): String {
+            val cells = listOf("·", "·", "·", "·", "·", "·").toMutableList()
+            val pos = (step + rowIndex * 2) % cells.size
+            cells[pos] = "ᗧ"
+            return if (rowIndex == 0) {
+                "┌─${cells.joinToString(" ")}─┐"
+            } else {
+                "└─${cells.joinToString(" ")}─┘"
+            }
+        }
+
+        private fun applyWidgetTheme(views: RemoteViews, theme: String, isBreak: Boolean) {
             when (theme) {
                 "light" -> {
                     views.setInt(R.id.widget_root, "setBackgroundResource", R.drawable.widget_bg_light)
@@ -173,7 +202,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     views.setInt(R.id.widget_right_panel, "setBackgroundResource", R.drawable.badge_bg_dark)
                     setAllTextColors(
                         views,
-                        if (isBreak || isAfterSchool) Color.WHITE else Color.parseColor("#A0A0A0"),
+                        Color.WHITE,
                         Color.WHITE,
                         Color.parseColor("#9E9E9E")
                     )
@@ -216,68 +245,53 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 val todaySlots = slotsForDay(today)
 
                 if (todayLessons.isNotEmpty() && nowMin >= todayLessons.last().endMin) {
-                    // Учебный день завершён: Пакман в цвете темы, время по центру, кружок внизу
-                    launchEffect = "pacman"
-                    applyWidgetTheme(views, currentTheme, isAfterSchool = true, isBreak = false)
+                    // Голый виджет после уроков: убираем лишние блоки, оставляем лабиринт + Пакмана + таймер до/во время кружка
+                    launchEffect = "maze_pacman"
+                    applyWidgetTheme(views, currentTheme, isBreak = false)
+
+                    views.setViewVisibility(R.id.widget_right_panel, View.GONE)
+                    views.setViewVisibility(R.id.widget_icon_badge, View.GONE)
+                    views.setViewVisibility(R.id.widget_room, View.GONE)
+                    views.setViewVisibility(R.id.widget_status, View.GONE)
+
+                    val step = (SystemClock.elapsedRealtime() / 1000L).toInt()
+                    val mazeTop = buildMazeRow(step, 0)
+                    val mazeBottom = buildMazeRow(step, 1)
 
                     val upcomingSlot = todaySlots.firstOrNull { nowMin < it.startMin }
                     val activeSlot = todaySlots.firstOrNull { nowMin in it.startMin until it.endMin }
-                    val fallbackSlot = todaySlots.firstOrNull()
 
-                    val pacmanGlyph = when (currentTheme) {
-                        "light" -> "ᗧ • • •"
-                        "sky" -> "ᗧ • • •"
-                        else -> "ᗧ • • •"
-                    }
-
-                    views.setTextViewText(R.id.widget_header, "УЧЕБНЫЙ ДЕНЬ ОКОНЧЕН")
-                    views.setTextViewText(R.id.widget_icon_badge, "ᗧ")
-                    views.setTextViewText(R.id.widget_dots, pacmanGlyph)
+                    views.setTextViewText(R.id.widget_header, mazeTop)
 
                     if (upcomingSlot != null) {
                         val remainMs = millisUntilMinuteOfDay(upcomingSlot.startMin)
-                        val baseElapsed = SystemClock.elapsedRealtime() + remainMs
-                        views.setTextViewText(R.id.widget_status, upcomingSlot.timeText)
-                        views.setTextViewText(R.id.widget_room, upcomingSlot.place)
-                        views.setChronometer(R.id.widget_timer, baseElapsed, "%s", true)
+                        startLiveCountdown(views, remainMs, "До кружка: %s")
                         views.setTextViewText(R.id.widget_subline, "${upcomingSlot.title} • ${upcomingSlot.timeText}")
                     } else if (activeSlot != null) {
                         val remainMs = millisUntilMinuteOfDay(activeSlot.endMin)
-                        val baseElapsed = SystemClock.elapsedRealtime() + remainMs
-                        views.setTextViewText(R.id.widget_status, "Идёт: ${activeSlot.timeText}")
-                        views.setTextViewText(R.id.widget_room, activeSlot.place)
-                        views.setChronometer(R.id.widget_timer, baseElapsed, "%s", true)
+                        startLiveCountdown(views, remainMs, "Осталось: %s")
                         views.setTextViewText(R.id.widget_subline, "${activeSlot.title} • ${activeSlot.timeText}")
-                    } else if (fallbackSlot != null) {
-                        views.setTextViewText(R.id.widget_status, fallbackSlot.timeText)
-                        views.setTextViewText(R.id.widget_room, fallbackSlot.place)
-                        views.setChronometer(R.id.widget_timer, SystemClock.elapsedRealtime(), fallbackSlot.timeText, false)
-                        views.setTextViewText(R.id.widget_subline, "${fallbackSlot.title} • ${fallbackSlot.timeText}")
                     } else {
-                        views.setTextViewText(R.id.widget_status, "Свободное время")
-                        views.setTextViewText(R.id.widget_room, "7 А класс")
-                        views.setChronometer(R.id.widget_timer, SystemClock.elapsedRealtime(), "Вечер", false)
-                        views.setTextViewText(R.id.widget_subline, "Занятий сегодня нет")
+                        val daysAhead = if (today == Calendar.FRIDAY) 3 else 1
+                        val nextDay = nextSchoolDay(today)
+                        val nextLessons = ScheduleRepository.getLessonsForDay(nextDay)
+                        val firstNext = nextLessons.firstOrNull()
+                        val remainMs = millisUntilMinuteOfDay(firstNext?.startMin ?: (7 * 60 + 45), daysAhead)
+                        startLiveCountdown(views, remainMs, "До урока: %s")
+                        views.setTextViewText(
+                            R.id.widget_subline,
+                            todaySlots.lastOrNull()?.let { "${it.title} • ${it.timeText}" } ?: "Доп. кружков больше нет"
+                        )
                     }
 
-                    val nextIds = listOf(
-                        Pair(R.id.widget_next_1_title, R.id.widget_next_1_meta),
-                        Pair(R.id.widget_next_2_title, R.id.widget_next_2_meta),
-                        Pair(R.id.widget_next_3_title, R.id.widget_next_3_meta)
-                    )
-                    for (i in 0..2) {
-                        val (tId, mId) = nextIds[i]
-                        val slot = todaySlots.getOrNull(i)
-                        if (slot != null) {
-                            views.setTextViewText(tId, slot.title)
-                            views.setTextViewText(mId, "${slot.timeText} • ${slot.place}")
-                        } else {
-                            views.setTextViewText(tId, "")
-                            views.setTextViewText(mId, "")
-                        }
-                    }
+                    views.setTextViewText(R.id.widget_dots, mazeBottom)
                 } else {
-                    // Учебное время — без изменений по поведению, только тема и обратный отсчёт
+                    // Учебное время — без изменений
+                    views.setViewVisibility(R.id.widget_right_panel, View.VISIBLE)
+                    views.setViewVisibility(R.id.widget_icon_badge, View.VISIBLE)
+                    views.setViewVisibility(R.id.widget_room, View.VISIBLE)
+                    views.setViewVisibility(R.id.widget_status, View.VISIBLE)
+
                     var targetDay = today
                     var lessons = todayLessons
                     var activeIdx = 0
@@ -309,7 +323,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                         }
                     }
 
-                    applyWidgetTheme(views, currentTheme, isAfterSchool = false, isBreak = isBreakNow)
+                    applyWidgetTheme(views, currentTheme, isBreak = isBreakNow)
 
                     if (lessons.isNotEmpty()) {
                         val mainLesson = lessons[activeIdx]
@@ -331,16 +345,12 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                         if (todayLessons.isNotEmpty()) {
                             val targetMin = if (isLessonNow) mainLesson.endMin else mainLesson.startMin
                             val remainMs = millisUntilMinuteOfDay(targetMin)
-                            val baseElapsed = SystemClock.elapsedRealtime() + remainMs
                             val prefix = if (isLessonNow) "До звонка: %s" else "До урока: %s"
-                            views.setChronometer(R.id.widget_timer, baseElapsed, prefix, true)
+                            startLiveCountdown(views, remainMs, prefix)
                         } else {
-                            views.setChronometer(
-                                R.id.widget_timer,
-                                SystemClock.elapsedRealtime(),
-                                mainLesson.timeRange(),
-                                false
-                            )
+                            val daysAhead = if (today == Calendar.SATURDAY) 2 else 1
+                            val remainMs = millisUntilMinuteOfDay(mainLesson.startMin, daysAhead)
+                            startLiveCountdown(views, remainMs, "До урока: %s")
                         }
 
                         val dots = lessons.indices.joinToString(" ") { idx ->
@@ -387,6 +397,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             } catch (_: Exception) {
                 views.setTextViewText(R.id.widget_header, "ШКОЛА №14")
                 views.setTextViewText(R.id.widget_status, "Открой приложение")
+                stopChronometer(views, "--:--")
             }
 
             val intent = Intent(context, MainActivity::class.java).apply {
