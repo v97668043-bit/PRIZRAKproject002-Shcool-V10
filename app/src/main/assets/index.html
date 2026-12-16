@@ -326,16 +326,45 @@
       border-color: var(--accent);
     }
 
+    .sms-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin: 8px 0;
+    }
+
     .sms-input {
-      width: 100%;
+      flex: 1;
+      min-width: 0;
       background: var(--bg);
       border: 1px solid var(--border);
       border-radius: 10px;
       color: var(--text);
       padding: 10px 12px;
       font-size: 14px;
-      margin: 8px 0;
     }
+
+    .btn-test {
+      flex-shrink: 0;
+      background: var(--surface-alt);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 800;
+      opacity: 0.45;
+      transition: all 0.18s ease;
+    }
+
+    .btn-test.ready {
+      background: #0284c7;
+      color: #ffffff;
+      border-color: #0284c7;
+      opacity: 1;
+      box-shadow: 0 0 12px rgba(2, 132, 199, 0.45);
+    }
+
     .btn-white {
       width: 100%;
       background: var(--accent);
@@ -441,7 +470,10 @@
     <div class="assistant-box">
       <div class="section-title" style="margin-top:0">SMS-напоминание за 1 час до кружка</div>
       <div class="room">Напоминание срабатывает за 60 минут до начала (Английский в 15:00, Тренировка в 17:00, Картинг в 18:30).</div>
-      <input class="sms-input" id="smsPhoneInput" type="tel" placeholder="+7 (999) 000-00-00" />
+      <div class="sms-row">
+        <input class="sms-input" id="smsPhoneInput" type="tel" placeholder="+7 (999) 000-00-00" oninput="onPhoneInput()" />
+        <button type="button" class="btn-test" id="smsTestBtn" onclick="sendTestSms()" disabled>Тест</button>
+      </div>
       <button class="btn-white" onclick="savePhone()">Сохранить номер для SMS</button>
     </div>
   </div>
@@ -935,11 +967,36 @@
       }
     }
 
+    function onPhoneInput() {
+      const raw = document.getElementById("smsPhoneInput").value.trim();
+      const digits = raw.replace(/\D/g, "");
+      const testBtn = document.getElementById("smsTestBtn");
+      const hasPhone = digits.length >= 10;
+      testBtn.disabled = !hasPhone;
+      testBtn.classList.toggle("ready", hasPhone);
+    }
+
+    function sendTestSms() {
+      const val = document.getElementById("smsPhoneInput").value.trim();
+      const digits = val.replace(/\D/g, "");
+      if (digits.length < 10) {
+        document.getElementById("assistantReply").textContent = "Введи корректный номер телефона для отправки тестового SMS.";
+        return;
+      }
+      if (window.AndroidBridge && window.AndroidBridge.sendTestSms) {
+        window.AndroidBridge.sendTestSms(val);
+        document.getElementById("assistantReply").textContent = "Тестовое SMS отправлено на номер: " + val;
+      } else {
+        document.getElementById("assistantReply").textContent = "Тестовое SMS подготовлено для номера: " + val;
+      }
+    }
+
     function savePhone() {
-      const val = document.getElementById("smsPhoneInput").value;
+      const val = document.getElementById("smsPhoneInput").value.trim();
       if (window.AndroidBridge) {
         window.AndroidBridge.saveSmsPhone(val);
       }
+      onPhoneInput();
       document.getElementById("assistantReply").textContent = "Номер для SMS-напоминаний сохранён: " + val;
     }
 
@@ -955,6 +1012,7 @@
     if (window.AndroidBridge) {
       document.getElementById("smsPhoneInput").value = window.AndroidBridge.getSmsPhone();
     }
+    onPhoneInput();
 
     const urlParams = new URLSearchParams(window.location.search);
     const initialEffect = urlParams.get("effect");
