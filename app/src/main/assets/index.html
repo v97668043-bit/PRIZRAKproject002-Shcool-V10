@@ -54,9 +54,6 @@
       line-height: 1.4;
       user-select: none;
       transition: background 0.2s ease, color 0.2s ease;
-      position: relative;
-      min-height: 100vh;
-      overflow-x: hidden;
     }
 
     @keyframes ringBell {
@@ -77,20 +74,6 @@
       100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); }
     }
 
-    @keyframes pacmanRoamX {
-      0% { left: 4%; }
-      50% { left: 88%; }
-      100% { left: 4%; }
-    }
-
-    @keyframes pacmanRoamY {
-      0% { top: 10%; }
-      25% { top: 35%; }
-      50% { top: 65%; }
-      75% { top: 84%; }
-      100% { top: 10%; }
-    }
-
     .bell-anim {
       display: inline-block;
       transform-origin: top center;
@@ -99,102 +82,6 @@
 
     .hero.break-mode {
       animation: pulseRing 1.6s infinite;
-    }
-
-    .full-maze-overlay {
-      display: none;
-      position: fixed;
-      inset: 0;
-      z-index: 1;
-      pointer-events: none;
-      border: 3px solid var(--accent);
-      background-color: var(--bg);
-      background-image:
-        linear-gradient(var(--accent), var(--accent)),
-        linear-gradient(var(--accent), var(--accent)),
-        linear-gradient(var(--accent), var(--accent)),
-        linear-gradient(var(--accent), var(--accent)),
-        linear-gradient(var(--accent), var(--accent)),
-        linear-gradient(var(--accent), var(--accent)),
-        linear-gradient(var(--accent), var(--accent)),
-        linear-gradient(var(--accent), var(--accent));
-      background-size:
-        4px 24%,
-        26% 4px,
-        4px 28%,
-        30% 4px,
-        4px 26%,
-        24% 4px,
-        4px 22%,
-        28% 4px;
-      background-position:
-        18% 0%,
-        12% 24%,
-        42% 18%,
-        36% 48%,
-        68% 8%,
-        64% 68%,
-        84% 42%,
-        16% 82%;
-      background-repeat: no-repeat;
-      opacity: 0.24;
-    }
-
-    body.after-school-mode .full-maze-overlay {
-      display: block;
-    }
-
-    .full-maze-pacman {
-      position: absolute;
-      color: var(--accent);
-      font-size: 28px;
-      font-weight: 900;
-      line-height: 1;
-      animation: pacmanRoamX 5.5s linear infinite, pacmanRoamY 8.2s ease-in-out infinite;
-    }
-
-    body > *:not(.full-maze-overlay):not(.bottom-nav) {
-      position: relative;
-      z-index: 2;
-    }
-
-    body.after-school-mode #dayEndBar,
-    body.after-school-mode #heroRight,
-    body.after-school-mode #daysTabs,
-    body.after-school-mode #scheduleModeSwitch,
-    body.after-school-mode #scheduleContainer,
-    body.after-school-mode #heroRoom {
-      display: none;
-    }
-
-    body.after-school-mode #heroCard {
-      grid-template-columns: 1fr;
-      text-align: center;
-      padding: 24px 16px;
-      border-color: var(--accent);
-      background: rgba(14, 14, 14, 0.84);
-    }
-
-    body[data-theme="light"].after-school-mode #heroCard,
-    body[data-theme="sky"].after-school-mode #heroCard {
-      background: rgba(255, 255, 255, 0.86);
-    }
-
-    body.after-school-mode #heroTag {
-      margin: 0 auto 10px;
-    }
-
-    body.after-school-mode #heroTime {
-      font-size: 32px;
-      margin-top: 8px;
-      color: var(--accent);
-    }
-
-    body.after-school-mode #heroTimer {
-      font-size: 20px;
-      font-weight: 800;
-      color: var(--text);
-      margin-top: 10px;
     }
 
     .topbar {
@@ -214,7 +101,7 @@
     .theme-btn {
       font-size: 11px;
       font-weight: 800;
-      padding: 5px 10px;
+      padding: 6px 11px;
       border: 1px solid var(--accent);
       border-radius: 999px;
       background: var(--accent);
@@ -223,13 +110,12 @@
 
     .clock {
       font-variant-numeric: tabular-nums;
-      font-size: 20px;
+      font-size: 16px;
       font-weight: 800;
-      padding: 6px 12px;
-      border: 1.5px solid var(--accent);
-      border-radius: 12px;
+      padding: 5px 11px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
       background: var(--surface);
-      line-height: 1.1;
     }
 
     .day-end-bar {
@@ -254,7 +140,7 @@
       padding: 16px;
       margin-bottom: 14px;
       display: grid;
-      grid-template-columns: 1.2fr 0.9fr;
+      grid-template-columns: 1.15fr 0.95fr;
       gap: 12px;
     }
 
@@ -286,16 +172,16 @@
 
     .hero-time {
       font-variant-numeric: tabular-nums;
-      font-size: 32px;
+      font-size: 26px;
       font-weight: 800;
-      line-height: 1.1;
+      line-height: 1.15;
     }
     .hero-timer {
       font-variant-numeric: tabular-nums;
-      font-size: 18px;
-      font-weight: 800;
-      color: var(--text);
-      margin-top: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-top: 4px;
     }
 
     .hero-right {
@@ -337,8 +223,8 @@
       color: var(--muted);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 9px 12px;
-      font-size: 13px;
+      padding: 8px 12px;
+      font-size: 12px;
       font-weight: 800;
     }
     .mode-btn.active {
@@ -486,10 +372,6 @@
 </head>
 <body>
 
-  <div class="full-maze-overlay" id="fullMazeOverlay" aria-hidden="true">
-    <span class="full-maze-pacman">ᗧ</span>
-  </div>
-
   <div class="topbar">
     <div>
       <div class="brand">ШКОЛА</div>
@@ -512,7 +394,7 @@
         <div class="hero-tag" id="heroTag">СЛЕДУЮЩИЙ УРОК</div>
         <div class="hero-title" id="heroTitle">Вероятность и статистика</div>
         <div class="hero-room" id="heroRoom">каб. 36</div>
-        <div class="hero-time" id="heroTime">8:30 – 9:10</div>
+        <div class="hero-time" id="heroTime">08:30 – 09:10</div>
         <div class="hero-timer" id="heroTimer">Загрузка...</div>
       </div>
       <div class="hero-right" id="heroRight">
@@ -778,15 +660,9 @@
       const valEl = document.getElementById("dayEndVal");
       if (!labelEl || !valEl) return;
 
-      if (isAfterTrainingUntilEight(jsDay, nowSec)) {
-        labelEl.textContent = "После тренировки";
-        valEl.textContent = "Уроки начало в 8:00";
-        return;
-      }
-
       if (jsDay < 1 || jsDay > 5) {
         labelEl.textContent = "Сегодня выходной";
-        valEl.textContent = "Уроки нет";
+        valEl.textContent = "Уроков нет";
         return;
       }
 
@@ -799,7 +675,7 @@
 
       if (nowSec >= endSec) {
         labelEl.textContent = `Учебный день окончен (в ${endTimeStr})`;
-        valEl.textContent = "ᗧ Лабиринт";
+        valEl.textContent = isAfterTrainingUntilEight(jsDay, nowSec) ? "Уроки начало в 8:00" : "Свободен";
       } else {
         labelEl.textContent = `Конец учебного дня в ${endTimeStr}`;
         valEl.textContent = `через ${fmtLongDur(endSec - nowSec)}`;
@@ -818,11 +694,12 @@
 
       const heroCard = document.getElementById("heroCard");
       const heroTag = document.getElementById("heroTag");
+      const nextBox = document.getElementById("heroNextList");
       let targetDay = (jsDay >= 1 && jsDay <= 5) ? jsDay : 1;
       let list = LESSONS[targetDay];
       let activeIdx = 0;
       let tagHtml = "СЛЕДУЮЩИЙ УРОК";
-      let timerText = "В понедельник";
+      let timerText = "Начало в 07:45";
       let phase = "idle";
       let isAfterSchool = false;
 
@@ -830,7 +707,6 @@
         const lastBell = BELLS[list[list.length - 1].num];
         if (nowSec >= toSec(lastBell.end)) {
           isAfterSchool = true;
-          document.body.classList.add("after-school-mode");
 
           const todayClubs = CLUBS[jsDay] || [];
           const nextClub = todayClubs.find(c => nowSec < toSec(c.start));
@@ -840,33 +716,50 @@
           if (nextClub) {
             const leftSec = toSec(nextClub.start) - nowSec;
             phase = "after_upcoming_" + nextClub.start;
-            tagHtml = "ДОП. КРУЖОК";
-            document.getElementById("heroTitle").textContent = `До кружка: ${fmtLongDur(leftSec)}`;
-            document.getElementById("heroTime").textContent = nextClub.title;
-            document.getElementById("heroTimer").textContent = `${nextClub.title} • ${nextClub.time}`;
+            tagHtml = "ДОП. ЗАНЯТИЕ";
+            document.getElementById("heroTitle").textContent = nextClub.title;
+            document.getElementById("heroRoom").textContent = nextClub.place;
+            document.getElementById("heroTime").textContent = fmtLongDur(leftSec);
+            document.getElementById("heroTimer").textContent = `Начало в ${nextClub.start} (${nextClub.time})`;
+            nextBox.innerHTML = `
+              <div class="next-item">
+                <div class="next-subj">${nextClub.title}</div>
+                <div class="next-meta">Начало в ${nextClub.start} • ${nextClub.place}</div>
+              </div>
+              <div class="next-meta">Отдых после уроков</div>
+            `;
           } else if (activeClub) {
             const leftSec = toSec(activeClub.end) - nowSec;
             phase = "after_active_" + activeClub.start;
-            tagHtml = "ИДЁТ КРУЖОК";
-            document.getElementById("heroTitle").textContent = `Осталось: ${fmtLongDur(leftSec)}`;
-            document.getElementById("heroTime").textContent = activeClub.title;
-            document.getElementById("heroTimer").textContent = `${activeClub.title} • ${activeClub.time}`;
+            tagHtml = "ИДЁТ ЗАНЯТИЕ";
+            document.getElementById("heroTitle").textContent = activeClub.title;
+            document.getElementById("heroRoom").textContent = activeClub.place;
+            document.getElementById("heroTime").textContent = fmtLongDur(leftSec);
+            document.getElementById("heroTimer").textContent = `Идёт: ${activeClub.time}`;
+            nextBox.innerHTML = `
+              <div class="next-item">
+                <div class="next-subj">Завершение в ${activeClub.end}</div>
+                <div class="next-meta">${activeClub.place}</div>
+              </div>
+            `;
           } else if (afterTraining) {
             phase = "after_training_8";
             tagHtml = "ПОСЛЕ ТРЕНИРОВКИ";
-            document.getElementById("heroTitle").textContent = "Тренировка завершена";
-            document.getElementById("heroTime").textContent = "Уроки начало в 8:00";
+            document.getElementById("heroTitle").textContent = "Уроки начало в 8:00";
+            document.getElementById("heroRoom").textContent = "Школа №14";
+            document.getElementById("heroTime").textContent = "08:00";
             document.getElementById("heroTimer").textContent = "Уроки начало в 8:00";
+            nextBox.innerHTML = `<div class="next-meta">Отдых после уроков</div>`;
           } else {
             phase = "after_done";
-            tagHtml = "ДЕНЬ ЗАВЕРШЁН";
-            const lastClub = todayClubs[todayClubs.length - 1];
-            document.getElementById("heroTitle").textContent = "00:00";
-            document.getElementById("heroTime").textContent = lastClub ? lastClub.title : "Свободно";
-            document.getElementById("heroTimer").textContent = lastClub ? `${lastClub.title} • ${lastClub.time}` : "Доп. кружков нет";
+            tagHtml = "ПОСЛЕ УРОКОВ";
+            document.getElementById("heroTitle").textContent = "Уроки начало в 8:00";
+            document.getElementById("heroRoom").textContent = "Школа №14";
+            document.getElementById("heroTime").textContent = "08:00";
+            document.getElementById("heroTimer").textContent = "Отдых после уроков";
+            nextBox.innerHTML = `<div class="next-meta">Отдых после уроков</div>`;
           }
         } else {
-          document.body.classList.remove("after-school-mode");
           const idx = list.findIndex(item => nowSec < toSec(BELLS[item.num].end));
           activeIdx = idx >= 0 ? idx : 0;
           const b = BELLS[list[activeIdx].num];
@@ -877,20 +770,17 @@
           } else if (activeIdx > 0 && nowSec >= toSec(BELLS[list[activeIdx - 1].num].end)) {
             phase = "break_" + activeIdx;
             tagHtml = `<span class="bell-anim">🔔</span> ПЕРЕМЕНА`;
-            timerText = `До урока: ${fmtDur(toSec(b.start) - nowSec)}`;
+            timerText = `Начало в ${b.start} • через ${fmtDur(toSec(b.start) - nowSec)}`;
           } else {
             phase = "before";
             tagHtml = "СЛЕДУЮЩИЙ УРОК";
-            timerText = `До урока: ${fmtDur(toSec(b.start) - nowSec)}`;
+            timerText = `Начало в ${b.start} • через ${fmtDur(toSec(b.start) - nowSec)}`;
           }
         }
       } else {
-        document.body.classList.remove("after-school-mode");
         if (isAfterTrainingUntilEight(jsDay, nowSec)) {
           tagHtml = "ПОСЛЕ ТРЕНИРОВКИ";
-          document.getElementById("heroTitle").textContent = "Тренировка завершена";
-          document.getElementById("heroTime").textContent = "Уроки начало в 8:00";
-          document.getElementById("heroTimer").textContent = "Уроки начало в 8:00";
+          timerText = "Уроки начало в 8:00";
         }
       }
 
@@ -917,7 +807,6 @@
       document.getElementById("heroTime").textContent = `${mainBell.start} – ${mainBell.end}`;
       document.getElementById("heroTimer").textContent = timerText;
 
-      const nextBox = document.getElementById("heroNextList");
       let nextHtml = "";
       for (let i = 1; i <= 3; i++) {
         const nxt = list[activeIdx + i];
@@ -931,7 +820,7 @@
           `;
         }
       }
-      nextBox.innerHTML = nextHtml || `<div class="next-meta">Уроки окончены</div>`;
+      nextBox.innerHTML = nextHtml || `<div class="next-meta">Отдых после уроков</div>`;
     }
 
     function renderSchedule() {
