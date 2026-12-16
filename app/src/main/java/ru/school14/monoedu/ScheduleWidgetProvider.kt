@@ -58,6 +58,9 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
     companion object {
         const val ACTION_BELL_TICK = "ru.school14.monoedu.ACTION_BELL_TICK"
 
+        private val TIMER_SKY_BLUE = Color.parseColor("#0284C7")
+        private val TEXT_PURE_BLACK = Color.parseColor("#111111")
+
         private fun slotsForDay(dayOfWeek: Int): List<AfterSchoolSlot> = when (dayOfWeek) {
             Calendar.MONDAY -> listOf(
                 AfterSchoolSlot("Английский", 16 * 60, 17 * 60, "16:00–17:00", "Курсы"),
@@ -185,14 +188,13 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             width: Int,
             height: Int,
             step: Int,
-            mouthOpen: Boolean,
-            strokeColor: Int
+            mouthOpen: Boolean
         ): Bitmap {
             val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bitmap)
 
             val wallPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = strokeColor
+                color = TIMER_SKY_BLUE
                 style = Paint.Style.STROKE
                 strokeWidth = 3f
             }
@@ -224,7 +226,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val radius = minOf(cellW, cellH) * 0.28f
 
             val pacPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = strokeColor
+                color = TIMER_SKY_BLUE
                 style = Paint.Style.FILL
             }
             val startAngle = if (mouthOpen) 30f else 5f
@@ -243,80 +245,36 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             return bitmap
         }
 
-        private fun applyWidgetTheme(views: RemoteViews, theme: String, isBreak: Boolean) {
-            when (theme) {
-                "light" -> {
-                    views.setInt(R.id.widget_root, "setBackgroundResource", R.drawable.widget_bg_light)
-                    views.setInt(R.id.widget_icon_badge, "setBackgroundResource", R.drawable.badge_bg_light)
-                    views.setInt(R.id.widget_room, "setBackgroundResource", R.drawable.badge_bg_light)
-                    views.setInt(R.id.widget_right_panel, "setBackgroundResource", R.drawable.badge_bg_light)
-                    setAllTextColors(
-                        views,
-                        Color.parseColor("#111111"),
-                        Color.parseColor("#111111"),
-                        Color.parseColor("#52525B")
-                    )
-                }
-                "sky" -> {
-                    views.setInt(R.id.widget_root, "setBackgroundResource", R.drawable.widget_bg_sky)
-                    views.setInt(R.id.widget_icon_badge, "setBackgroundResource", R.drawable.badge_bg_sky)
-                    views.setInt(R.id.widget_room, "setBackgroundResource", R.drawable.badge_bg_sky)
-                    views.setInt(R.id.widget_right_panel, "setBackgroundResource", R.drawable.badge_bg_sky)
-                    setAllTextColors(
-                        views,
-                        Color.parseColor("#0284C7"),
-                        Color.parseColor("#0C2D48"),
-                        Color.parseColor("#4B7799")
-                    )
-                }
-                else -> {
-                    views.setInt(
-                        R.id.widget_root,
-                        "setBackgroundResource",
-                        if (isBreak) R.drawable.widget_bg_bell else R.drawable.widget_bg_dark
-                    )
-                    views.setInt(R.id.widget_icon_badge, "setBackgroundResource", R.drawable.badge_bg_dark)
-                    views.setInt(R.id.widget_room, "setBackgroundResource", R.drawable.badge_bg_dark)
-                    views.setInt(R.id.widget_right_panel, "setBackgroundResource", R.drawable.badge_bg_dark)
-                    setAllTextColors(
-                        views,
-                        Color.WHITE,
-                        Color.WHITE,
-                        Color.parseColor("#9E9E9E")
-                    )
-                }
-            }
+        private fun applySkyAndBlackStyle(views: RemoteViews) {
+            views.setInt(R.id.widget_root, "setBackgroundResource", R.drawable.widget_bg_light)
+            views.setInt(R.id.widget_icon_badge, "setBackgroundResource", R.drawable.badge_bg_light)
+            views.setInt(R.id.widget_room, "setBackgroundResource", R.drawable.badge_bg_light)
+            views.setInt(R.id.widget_right_panel, "setBackgroundResource", R.drawable.badge_bg_light)
+
+            // Таймер голубой, весь остальной текст — чисто чёрный
+            views.setTextColor(R.id.widget_timer, TIMER_SKY_BLUE)
+            views.setTextColor(R.id.widget_header, TEXT_PURE_BLACK)
+            views.setTextColor(R.id.widget_icon_badge, TEXT_PURE_BLACK)
+            views.setTextColor(R.id.widget_status, TEXT_PURE_BLACK)
+            views.setTextColor(R.id.widget_room, TEXT_PURE_BLACK)
+            views.setTextColor(R.id.widget_subline, TEXT_PURE_BLACK)
+            views.setTextColor(R.id.widget_dots, TEXT_PURE_BLACK)
+            views.setTextColor(R.id.widget_next_header, TEXT_PURE_BLACK)
+            views.setTextColor(R.id.widget_next_1_title, TEXT_PURE_BLACK)
+            views.setTextColor(R.id.widget_next_1_meta, TEXT_PURE_BLACK)
+            views.setTextColor(R.id.widget_next_2_title, TEXT_PURE_BLACK)
+            views.setTextColor(R.id.widget_next_2_meta, TEXT_PURE_BLACK)
+            views.setTextColor(R.id.widget_next_3_title, TEXT_PURE_BLACK)
+            views.setTextColor(R.id.widget_next_3_meta, TEXT_PURE_BLACK)
         }
 
-        private fun setAllTextColors(views: RemoteViews, accentColor: Int, primaryColor: Int, mutedColor: Int) {
-            views.setTextColor(R.id.widget_header, accentColor)
-            views.setTextColor(R.id.widget_icon_badge, accentColor)
-            views.setTextColor(R.id.widget_status, primaryColor)
-            views.setTextColor(R.id.widget_room, primaryColor)
-            views.setTextColor(R.id.widget_timer, accentColor)
-            views.setTextColor(R.id.widget_subline, primaryColor)
-            views.setTextColor(R.id.widget_dots, accentColor)
-            views.setTextColor(R.id.widget_next_header, accentColor)
-            views.setTextColor(R.id.widget_next_1_title, primaryColor)
-            views.setTextColor(R.id.widget_next_1_meta, mutedColor)
-            views.setTextColor(R.id.widget_next_2_title, primaryColor)
-            views.setTextColor(R.id.widget_next_2_meta, mutedColor)
-            views.setTextColor(R.id.widget_next_3_title, primaryColor)
-            views.setTextColor(R.id.widget_next_3_meta, mutedColor)
-        }
-
-        private fun setMazeVisibility(views: RemoteViews, showMaze: Boolean, currentTheme: String) {
+        private fun setMazeVisibility(views: RemoteViews, showMaze: Boolean) {
             if (showMaze) {
                 val step = ((System.currentTimeMillis() / 350L) % 64L).toInt()
                 val mouthOpen = (step % 2) == 0
-                val mazeColor = when (currentTheme) {
-                    "light" -> Color.parseColor("#111111")
-                    "sky" -> Color.parseColor("#0284C7")
-                    else -> Color.WHITE
-                }
                 views.setImageViewBitmap(
                     R.id.widget_maze_bg,
-                    buildFullWidgetMazeBitmap(360, 220, step, mouthOpen, mazeColor)
+                    buildFullWidgetMazeBitmap(360, 220, step, mouthOpen)
                 )
                 views.setViewVisibility(R.id.widget_maze_bg, View.VISIBLE)
             } else {
@@ -331,8 +289,8 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
         ) {
             val views = RemoteViews(context.packageName, R.layout.widget_schedule)
             var launchEffect = "none"
-            val currentTheme = context.getSharedPreferences("mono_edu_prefs", Context.MODE_PRIVATE)
-                .getString("app_theme", "dark") ?: "dark"
+
+            applySkyAndBlackStyle(views)
 
             try {
                 val cal = Calendar.getInstance()
@@ -343,14 +301,13 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 val afterTraining = isAfterTrainingUntilEight(today, nowMin)
 
                 if (todayLessons.isNotEmpty() && nowMin >= todayLessons.last().endMin) {
-                    applyWidgetTheme(views, currentTheme, isBreak = false)
                     views.setViewVisibility(R.id.widget_right_panel, View.GONE)
 
                     val upcomingSlot = todaySlots.firstOrNull { nowMin < it.startMin }
                     val activeSlot = todaySlots.firstOrNull { nowMin in it.startMin until it.endMin }
 
                     if (upcomingSlot != null) {
-                        setMazeVisibility(views, showMaze = false, currentTheme = currentTheme)
+                        setMazeVisibility(views, showMaze = false)
                         views.setViewVisibility(R.id.widget_icon_badge, View.VISIBLE)
                         views.setViewVisibility(R.id.widget_status, View.VISIBLE)
                         views.setViewVisibility(R.id.widget_room, View.VISIBLE)
@@ -364,7 +321,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                         views.setTextViewText(R.id.widget_room, upcomingSlot.place)
                         views.setTextViewText(R.id.widget_dots, upcomingSlot.timeText)
                     } else if (activeSlot != null) {
-                        setMazeVisibility(views, showMaze = false, currentTheme = currentTheme)
+                        setMazeVisibility(views, showMaze = false)
                         views.setViewVisibility(R.id.widget_icon_badge, View.VISIBLE)
                         views.setViewVisibility(R.id.widget_status, View.VISIBLE)
                         views.setViewVisibility(R.id.widget_room, View.VISIBLE)
@@ -378,7 +335,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                         views.setTextViewText(R.id.widget_room, activeSlot.place)
                         views.setTextViewText(R.id.widget_dots, activeSlot.timeText)
                     } else if (afterTraining) {
-                        setMazeVisibility(views, showMaze = true, currentTheme = currentTheme)
+                        setMazeVisibility(views, showMaze = true)
                         views.setViewVisibility(R.id.widget_icon_badge, View.GONE)
                         views.setViewVisibility(R.id.widget_room, View.GONE)
                         views.setViewVisibility(R.id.widget_status, View.VISIBLE)
@@ -391,7 +348,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                         views.setTextViewText(R.id.widget_status, "Отдых после тренировки")
                         views.setTextViewText(R.id.widget_dots, "Школа №14 • 7 А")
                     } else {
-                        setMazeVisibility(views, showMaze = true, currentTheme = currentTheme)
+                        setMazeVisibility(views, showMaze = true)
                         views.setViewVisibility(R.id.widget_icon_badge, View.GONE)
                         views.setViewVisibility(R.id.widget_room, View.GONE)
                         views.setViewVisibility(R.id.widget_status, View.VISIBLE)
@@ -451,8 +408,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                         }
                     }
 
-                    setMazeVisibility(views, showMaze = isBreakNow, currentTheme = currentTheme)
-                    applyWidgetTheme(views, currentTheme, isBreak = isBreakNow)
+                    setMazeVisibility(views, showMaze = isBreakNow)
 
                     if (lessons.isNotEmpty()) {
                         val mainLesson = lessons[activeIdx]
