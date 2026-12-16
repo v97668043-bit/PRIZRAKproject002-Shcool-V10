@@ -128,6 +128,29 @@
       background: var(--surface);
     }
 
+
+    .day-end-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .day-end-label {
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .day-end-val {
+      font-variant-numeric: tabular-nums;
+      font-weight: 800;
+      color: var(--text);
+    }
+
     .hero {
       background: var(--surface);
       border: 1.5px solid var(--accent);
@@ -348,6 +371,11 @@
   </div>
 
   <div class="panel active" id="tabSchedule">
+
+    <div class="day-end-bar" id="dayEndBar">
+      <span class="day-end-label" id="dayEndLabel">Конец учебного дня</span>
+      <span class="day-end-val" id="dayEndVal">--:--</span>
+    </div>
     <div class="hero" id="heroCard">
       <div>
         <div class="hero-tag" id="heroTag">СЛЕДУЮЩИЙ УРОК</div>
