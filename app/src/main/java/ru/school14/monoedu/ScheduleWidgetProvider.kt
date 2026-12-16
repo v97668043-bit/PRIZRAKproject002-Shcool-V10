@@ -197,7 +197,6 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             coreColor: Int,
             ringColor: Int
         ) {
-            // 1. Внешнее аккреционное свечение, плавно сливающееся с фоном темы
             val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 shader = RadialGradient(
                     cx,
@@ -210,7 +209,6 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             }
             canvas.drawCircle(cx, cy, coreRadius * 3.1f, haloPaint)
 
-            // 2. Наклонённый диск аккреции
             canvas.save()
             canvas.rotate(-22f, cx, cy)
             val diskPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -228,14 +226,12 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             canvas.drawOval(diskRect, diskPaint)
             canvas.restore()
 
-            // 3. Горизонт событий (центр чёрной дыры)
             val corePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.FILL
                 color = coreColor
             }
             canvas.drawCircle(cx, cy, coreRadius, corePaint)
 
-            // 4. Тонкая фотонная сфера по краю
             val photonPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.STROKE
                 strokeWidth = 1.6f
@@ -270,7 +266,6 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
 
             when (theme) {
                 "light" -> {
-                    // Светлая тема: чисто белое небо, много чёрных звёзд и гармоничная тёмная дыра
                     topColor = Color.parseColor("#FFFFFF")
                     midColor = Color.parseColor("#F8FAFC")
                     bottomColor = Color.parseColor("#F1F5F9")
@@ -281,7 +276,6 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     bhRingColor = Color.parseColor("#334155")
                 }
                 "sky" -> {
-                    // Голубо-белая тема: глубокое голубое небо без белых пятен, много белых звёзд
                     topColor = Color.parseColor("#0369A1")
                     midColor = Color.parseColor("#0284C7")
                     bottomColor = Color.parseColor("#0EA5E9")
@@ -292,7 +286,6 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     bhRingColor = Color.parseColor("#7DD3FC")
                 }
                 else -> {
-                    // Тёмная тема ("dark"): чисто чёрное небо, много белых звёзд и чёрная дыра
                     topColor = Color.parseColor("#050505")
                     midColor = Color.parseColor("#09090B")
                     bottomColor = Color.parseColor("#111114")
@@ -304,7 +297,6 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 }
             }
 
-            // 1. Чистый градиентный фон без белой вспышки
             val skyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 shader = LinearGradient(
                     0f,
@@ -318,7 +310,6 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             }
             canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), skyPaint)
 
-            // 2. Две чёрные дыры разного масштаба, плавно вписанные в композицию
             drawBlackHole(
                 canvas = canvas,
                 cx = width * 0.43f,
@@ -340,7 +331,6 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 ringColor = bhRingColor
             )
 
-            // 3. Увеличенная россыпь звёзд по всему виджету (460 звёзд)
             val rng = Random(20261216L)
             val starPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = starColor
@@ -351,7 +341,6 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 val x = rng.nextFloat() * width
                 val y = rng.nextFloat() * height
 
-                // Не рисуем звёзды поверх самого центра горизонта событий
                 val distMain = Math.hypot((x - width * 0.43f).toDouble(), (y - height * 0.30f).toDouble())
                 val distSecond = Math.hypot((x - width * 0.16f).toDouble(), (y - height * 0.78f).toDouble())
                 if (distMain < 14.5 || distSecond < 9.0) continue
@@ -377,7 +366,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 "light" -> listOf(
                     R.drawable.widget_bg_light,
                     R.drawable.badge_bg_light,
-                    Color.parseColor("#0284C7"),
+                    Color.parseColor("#111111"), // Чёрный таймер в светлой теме
                     Color.parseColor("#111111"),
                     Color.parseColor("#3F3F46")
                 )
@@ -391,7 +380,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 else -> listOf(
                     R.drawable.widget_bg_dark,
                     R.drawable.badge_bg_dark,
-                    Color.parseColor("#38BDF8"),
+                    Color.parseColor("#FFFFFF"), // Белый таймер в тёмной теме
                     Color.parseColor("#FFFFFF"),
                     Color.parseColor("#D4D4D8")
                 )
