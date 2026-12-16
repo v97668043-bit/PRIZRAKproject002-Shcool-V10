@@ -1,5 +1,6 @@
 package ru.school14.monoedu
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.AlarmManager
 import android.app.PendingIntent
@@ -7,13 +8,18 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
+import android.telephony.SmsManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import java.util.Calendar
 
 class MainActivity : AppCompatActivity() {
@@ -139,12 +145,54 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
+        fun sendTestSms(phone: String) {
+            sendTestSms(phone, "Школа №14 (7 А): тестовое SMS-напоминание работает!")
+        }
+
+        @JavascriptInterface
         fun sendTestSms(phone: String, text: String) {
-            val smsIntent = Intent(Intent.ACTION_SENDTO).apply {
-                data = Uri.parse("smsto:${phone.trim()}")
-                putExtra("sms_body", text)
+            val cleanPhone = phone.trim()
+            if (cleanPhone.isEmpty()) return
+
+            saveSmsPhone(cleanPhone)
+
+            if (ContextCompat.checkSelfPermission(
+                    this@MainActivity,
+                    Manifest.permission.SEND_SMS
+                ) != PackageManager.PERMISSION_GRANTED
+            ) {
+                ActivityCompat.requestPermissions(
+                    this@MainActivity,
+                    arrayOf(Manifest.permission.SEND_SMS),
+                    102
+                )
+                return
             }
-            startActivity(smsIntent)
+
+            try {
+                val smsManager = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    getSystemService(SmsManager::class.java)
+                } else {
+                    @Suppress("DEPRECATION")
+                    SmsManager.getDefault()
+                }
+                smsManager?.sendTextMessage(cleanPhone, null, text, null, null)
+                runOnUiThread {
+                    Toast.makeText(
+                        this@MainActivity,
+                        "Тестовое SMS отправлено на $cleanPhone",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    Toast.makeText(
+                        this@MainActivity,
+                        "Ошибка отправки SMS: ${e.message}",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
         }
     }
 
