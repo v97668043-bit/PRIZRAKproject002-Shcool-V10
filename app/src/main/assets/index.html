@@ -371,7 +371,7 @@
     </div>
 
     <div id="scheduleContainer"></div>
-  </div>
+  </div> 
 
   <div class="panel" id="tabAssistant">
     <div class="assistant-box">
@@ -406,8 +406,8 @@
   </div>
 
   <script>
-    const THEMES = ["dark", "light", "sky"];
-    const THEME_NAMES = { dark: "Тёмная", light: "Светлая", sky: "Голубо-белая" };
+const THEMES = ["dark", "light", "sky"];
+    const THEME_NAMES = { dark: "Чёрно-белая", light: "Бело-чёрная", sky: "Голубо-белая" };
 
     function applyTheme(name) {
       const th = THEMES.includes(name) ? name : "dark";
@@ -417,6 +417,9 @@
         btn.classList.toggle("selected", btn.dataset.th === th);
       });
       try { localStorage.setItem("mono_edu_theme", th); } catch (e) {}
+      if (window.AndroidBridge && window.AndroidBridge.setTheme) {
+        window.AndroidBridge.setTheme(th);
+      }
     }
 
     function cycleTheme() {
