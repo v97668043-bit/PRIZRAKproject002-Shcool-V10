@@ -7,9 +7,13 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
 import android.os.Build
 import android.os.SystemClock
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import java.util.Calendar
@@ -75,6 +79,22 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             else -> emptyList()
         }
 
+        private fun isAfterTrainingUntilEight(dayOfWeek: Int, nowMin: Int): Boolean {
+            val eightMin = 8 * 60
+            val todayTraining = slotsForDay(dayOfWeek).firstOrNull {
+                it.title.contains("трениров", ignoreCase = true)
+            }
+            if (todayTraining != null && nowMin >= todayTraining.endMin) {
+                return true
+            }
+
+            val prevDay = if (dayOfWeek == Calendar.SUNDAY) Calendar.SATURDAY else dayOfWeek - 1
+            val prevTraining = slotsForDay(prevDay).firstOrNull {
+                it.title.contains("трениров", ignoreCase = true)
+            }
+            return prevTraining != null && nowMin < eightMin
+        }
+
         fun scheduleNextBellTick(context: Context) {
             val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
             val now = Calendar.getInstance()
@@ -90,6 +110,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 checkpoints.add(s.startMin)
                 checkpoints.add(s.endMin)
             }
+            checkpoints.add(8 * 60)
             checkpoints.sort()
 
             val nextMin = checkpoints.firstOrNull { it > nowMin }
@@ -140,6 +161,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
         }
 
         private fun startLiveCountdown(views: RemoteViews, remainMs: Long, format: String) {
+            views.setTextViewTextSize(R.id.widget_timer, TypedValue.COMPLEX_UNIT_SP, 34f)
             val baseElapsed = SystemClock.elapsedRealtime() + remainMs
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
                 views.setChronometerCountDown(R.id.widget_timer, true)
@@ -148,21 +170,73 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
         }
 
         private fun stopChronometer(views: RemoteViews, text: String) {
+            views.setTextViewTextSize(R.id.widget_timer, TypedValue.COMPLEX_UNIT_SP, 34f)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
                 views.setChronometerCountDown(R.id.widget_timer, false)
             }
             views.setChronometer(R.id.widget_timer, SystemClock.elapsedRealtime(), text, false)
         }
 
-        private fun buildMazeRow(step: Int, rowIndex: Int): String {
-            val cells = listOf("·", "·", "·", "·", "·", "·").toMutableList()
-            val pos = (step + rowIndex * 2) % cells.size
-            cells[pos] = "ᗧ"
-            return if (rowIndex == 0) {
-                "┌─${cells.joinToString(" ")}─┐"
-            } else {
-                "└─${cells.joinToString(" ")}─┘"
+        private fun buildFullWidgetMazeBitmap(
+            width: Int,
+            height: Int,
+            step: Int,
+            mouthOpen: Boolean,
+            strokeColor: Int
+        ): Bitmap {
+            val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+
+            val wallPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = strokeColor
+                style = Paint.Style.STROKE
+                strokeWidth = 3f
             }
+
+            val cols = 6
+            val rows = 4
+            val cellW = width.toFloat() / cols
+            val cellH = height.toFloat() / rows
+
+            for (r in 0..rows) {
+                val y = r * cellH
+                for (c in 0 until cols) {
+                    val x = c * cellW
+                    if (r == 0 || r == rows || (r + c + step / 5) % 2 == 0) {
+                        canvas.drawLine(x, y, x + cellW, y, wallPaint)
+                    }
+                    if (c == 0 || c == cols || (r * 3 + c + step / 4) % 2 == 1) {
+                        canvas.drawLine(x, y, x, y + cellH, wallPaint)
+                    }
+                }
+            }
+
+            val totalCells = cols * rows
+            val activeCell = step % totalCells
+            val pacCol = activeCell % cols
+            val pacRow = activeCell / cols
+            val cx = (pacCol + 0.5f) * cellW
+            val cy = (pacRow + 0.5f) * cellH
+            val radius = minOf(cellW, cellH) * 0.28f
+
+            val pacPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = strokeColor
+                style = Paint.Style.FILL
+            }
+            val startAngle = if (mouthOpen) 30f else 5f
+            val sweepAngle = 360f - startAngle * 2f
+            canvas.drawArc(
+                cx - radius,
+                cy - radius,
+                cx + radius,
+                cy + radius,
+                startAngle,
+                sweepAngle,
+                true,
+                pacPaint
+            )
+
+            return bitmap
         }
 
         private fun applyWidgetTheme(views: RemoteViews, theme: String, isBreak: Boolean) {
@@ -244,8 +318,21 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 val todayLessons = ScheduleRepository.getLessonsForDay(today)
                 val todaySlots = slotsForDay(today)
 
+                val step = ((System.currentTimeMillis() / 350L) % 64L).toInt()
+                val mouthOpen = (step % 2) == 0
+                val mazeColor = when (currentTheme) {
+                    "light" -> Color.parseColor("#111111")
+                    "sky" -> Color.parseColor("#0284C7")
+                    else -> Color.WHITE
+                }
+                views.setImageViewBitmap(
+                    R.id.widget_maze_bg,
+                    buildFullWidgetMazeBitmap(360, 220, step, mouthOpen, mazeColor)
+                )
+
+                val afterTraining = isAfterTrainingUntilEight(today, nowMin)
+
                 if (todayLessons.isNotEmpty() && nowMin >= todayLessons.last().endMin) {
-                    // Голый виджет после уроков: убираем лишние блоки, оставляем лабиринт + Пакмана + таймер до/во время кружка
                     launchEffect = "maze_pacman"
                     applyWidgetTheme(views, currentTheme, isBreak = false)
 
@@ -254,14 +341,10 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     views.setViewVisibility(R.id.widget_room, View.GONE)
                     views.setViewVisibility(R.id.widget_status, View.GONE)
 
-                    val step = (SystemClock.elapsedRealtime() / 1000L).toInt()
-                    val mazeTop = buildMazeRow(step, 0)
-                    val mazeBottom = buildMazeRow(step, 1)
-
                     val upcomingSlot = todaySlots.firstOrNull { nowMin < it.startMin }
                     val activeSlot = todaySlots.firstOrNull { nowMin in it.startMin until it.endMin }
 
-                    views.setTextViewText(R.id.widget_header, mazeTop)
+                    views.setTextViewText(R.id.widget_header, if (afterTraining) "ПОСЛЕ ТРЕНИРОВКИ" else "ЛАБИРИНТ")
 
                     if (upcomingSlot != null) {
                         val remainMs = millisUntilMinuteOfDay(upcomingSlot.startMin)
@@ -271,6 +354,9 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                         val remainMs = millisUntilMinuteOfDay(activeSlot.endMin)
                         startLiveCountdown(views, remainMs, "Осталось: %s")
                         views.setTextViewText(R.id.widget_subline, "${activeSlot.title} • ${activeSlot.timeText}")
+                    } else if (afterTraining) {
+                        stopChronometer(views, "кроки в 8:00")
+                        views.setTextViewText(R.id.widget_subline, "кроки в 8:00")
                     } else {
                         val daysAhead = if (today == Calendar.FRIDAY) 3 else 1
                         val nextDay = nextSchoolDay(today)
@@ -284,9 +370,8 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                         )
                     }
 
-                    views.setTextViewText(R.id.widget_dots, mazeBottom)
+                    views.setTextViewText(R.id.widget_dots, if (afterTraining) "кроки в 8:00" else "ᗧ • • • •")
                 } else {
-                    // Учебное время — без изменений
                     views.setViewVisibility(R.id.widget_right_panel, View.VISIBLE)
                     views.setViewVisibility(R.id.widget_icon_badge, View.VISIBLE)
                     views.setViewVisibility(R.id.widget_room, View.VISIBLE)
@@ -356,7 +441,10 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                         val dots = lessons.indices.joinToString(" ") { idx ->
                             if (idx == activeIdx) "●" else "○"
                         }
-                        views.setTextViewText(R.id.widget_dots, dots)
+                        views.setTextViewText(
+                            R.id.widget_dots,
+                            if (afterTraining) "$dots • кроки в 8:00" else dots
+                        )
 
                         val nextIds = listOf(
                             Pair(R.id.widget_next_1_title, R.id.widget_next_1_meta),
@@ -381,11 +469,18 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                                 if (!shownEndBanner && firstSlot != null) {
                                     shownEndBanner = true
                                     views.setTextViewText(titleId, firstSlot.title)
-                                    views.setTextViewText(metaId, "${firstSlot.timeText} • ${firstSlot.place}")
+                                    views.setTextViewText(
+                                        metaId,
+                                        if (afterTraining && firstSlot.title.contains("трениров", ignoreCase = true)) {
+                                            "кроки в 8:00"
+                                        } else {
+                                            "${firstSlot.timeText} • ${firstSlot.place}"
+                                        }
+                                    )
                                 } else if (!shownEndBanner) {
                                     shownEndBanner = true
-                                    views.setTextViewText(titleId, "—")
-                                    views.setTextViewText(metaId, "Уроки окончены")
+                                    views.setTextViewText(titleId, if (afterTraining) "кроки в 8:00" else "—")
+                                    views.setTextViewText(metaId, if (afterTraining) "После тренировки" else "Уроки окончены")
                                 } else {
                                     views.setTextViewText(titleId, "")
                                     views.setTextViewText(metaId, "")
