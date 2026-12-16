@@ -106,6 +106,7 @@
     </LinearLayout>
 
     <LinearLayout
+        android:id="@+id/widget_right_panel"
         android:layout_width="0dp"
         android:layout_height="match_parent"
         android:layout_weight="0.95"
@@ -114,6 +115,7 @@
         android:padding="10dp">
 
         <TextView
+            android:id="@+id/widget_next_header"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="ДАЛЬШЕ"
