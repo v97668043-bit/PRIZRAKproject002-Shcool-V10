@@ -30,7 +30,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
         val action = intent.action
         if (action == ACTION_BELL_TICK ||
             action == Intent.ACTION_BOOT_COMPLETED ||
-            action == Intent.ACTION_TIME_SET
+            action == Intent.ACTION_TIME_CHANGED
         ) {
             val mgr = AppWidgetManager.getInstance(context)
             val ids = mgr.getAppWidgetIds(ComponentName(context, ScheduleWidgetProvider::class.java))
