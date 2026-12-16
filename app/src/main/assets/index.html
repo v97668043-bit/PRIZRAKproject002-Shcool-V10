@@ -65,7 +65,6 @@
       z-index: 999;
     }
 
-    /* Анимация звонка на перемену */
     @keyframes ringBell {
       0% { transform: rotate(0deg) scale(1); }
       10% { transform: rotate(22deg) scale(1.15); }
@@ -127,7 +126,6 @@
       border-radius: 999px;
       background: var(--surface);
     }
-
 
     .day-end-bar {
       background: var(--surface);
@@ -365,17 +363,17 @@
       <div class="subbrand">Школа №14 • 7 А класс</div>
     </div>
     <div class="top-controls">
-      <button class="theme-btn" id="themeCycleBtn" onclick="cycleTheme()">Тёмная</button>
+      <button class="theme-btn" id="themeCycleBtn" onclick="cycleTheme()">Чёрно-белая</button>
       <div class="clock" id="clock">--:--:--</div>
     </div>
   </div>
 
   <div class="panel active" id="tabSchedule">
-
     <div class="day-end-bar" id="dayEndBar">
       <span class="day-end-label" id="dayEndLabel">Конец учебного дня</span>
       <span class="day-end-val" id="dayEndVal">--:--</span>
     </div>
+
     <div class="hero" id="heroCard">
       <div>
         <div class="hero-tag" id="heroTag">СЛЕДУЮЩИЙ УРОК</div>
@@ -399,14 +397,14 @@
     </div>
 
     <div id="scheduleContainer"></div>
-  </div> 
+  </div>
 
   <div class="panel" id="tabAssistant">
     <div class="assistant-box">
       <div class="section-title" style="margin-top:0">Выбор темы оформления (3 темы)</div>
       <div class="theme-grid">
-        <button class="theme-option" data-th="dark" onclick="applyTheme('dark')">1. Тёмная</button>
-        <button class="theme-option" data-th="light" onclick="applyTheme('light')">2. Светлая</button>
+        <button class="theme-option" data-th="dark" onclick="applyTheme('dark')">1. Чёрно-белая</button>
+        <button class="theme-option" data-th="light" onclick="applyTheme('light')">2. Бело-чёрная</button>
         <button class="theme-option" data-th="sky" onclick="applyTheme('sky')">3. Голубо-белая</button>
       </div>
     </div>
@@ -434,7 +432,7 @@
   </div>
 
   <script>
-const THEMES = ["dark", "light", "sky"];
+    const THEMES = ["dark", "light", "sky"];
     const THEME_NAMES = { dark: "Чёрно-белая", light: "Бело-чёрная", sky: "Голубо-белая" };
 
     function applyTheme(name) {
@@ -455,7 +453,6 @@ const THEMES = ["dark", "light", "sky"];
       applyTheme(THEMES[(THEMES.indexOf(cur) + 1) % THEMES.length]);
     }
 
-    // Мелодичный звук школьного звонка через Web Audio API
     function playBellSound() {
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -476,7 +473,6 @@ const THEMES = ["dark", "light", "sky"];
       } catch (e) {}
     }
 
-    // Полноэкранная анимация конфетти на конец учебного дня
     let confettiActive = false;
     function launchConfetti() {
       if (confettiActive) return;
@@ -486,35 +482,51 @@ const THEMES = ["dark", "light", "sky"];
       canvas.width = window.innerWidth;
       canvas.height = window.innerHeight;
 
-      const colors = ["#ffffff", "#38bdf8", "#0284c7", "#bae6fd", "#a3a3a3"];
-      const particles = Array.from({ length: 95 }, () => ({
-        x: Math.random() * canvas.width,
-        y: Math.random() * -canvas.height,
-        w: 6 + Math.random() * 6,
-        h: 4 + Math.random() * 6,
-        vx: -2 + Math.random() * 4,
-        vy: 2.5 + Math.random() * 4,
-        rot: Math.random() * 360,
-        vrot: -6 + Math.random() * 12,
-        color: colors[Math.floor(Math.random() * colors.length)]
-      }));
+      const colors = ["#ffffff", "#38bdf8", "#0284c7", "#fbbf24", "#bae6fd", "#f472b6"];
+      const particles = [];
+
+      function spawnWave(yOffset, count) {
+        for (let i = 0; i < count; i++) {
+          particles.push({
+            x: Math.random() * canvas.width,
+            y: yOffset - Math.random() * 180,
+            w: 6 + Math.random() * 7,
+            h: 4 + Math.random() * 7,
+            vx: -2.4 + Math.random() * 4.8,
+            vy: 2.2 + Math.random() * 3.8,
+            rot: Math.random() * 360,
+            vrot: -8 + Math.random() * 16,
+            isCircle: Math.random() > 0.72,
+            color: colors[Math.floor(Math.random() * colors.length)]
+          });
+        }
+      }
+
+      spawnWave(0, 85);
+      setTimeout(() => spawnWave(0, 65), 650);
 
       let frames = 0;
       function draw() {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         particles.forEach(p => {
-          p.x += p.vx;
+          p.x += p.vx + Math.sin(frames * 0.05 + p.rot) * 0.4;
           p.y += p.vy;
           p.rot += p.vrot;
           ctx.save();
           ctx.translate(p.x, p.y);
           ctx.rotate((p.rot * Math.PI) / 180);
           ctx.fillStyle = p.color;
-          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          if (p.isCircle) {
+            ctx.beginPath();
+            ctx.arc(0, 0, p.w * 0.45, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          }
           ctx.restore();
         });
         frames++;
-        if (frames < 210) {
+        if (frames < 260) {
           requestAnimationFrame(draw);
         } else {
           ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -627,6 +639,52 @@ const THEMES = ["dark", "light", "sky"];
       return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
     }
 
+    function fmtLongDur(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const r = s % 60;
+      if (h > 0) {
+        return `${h} ч ${String(m).padStart(2, "0")} мин ${String(r).padStart(2, "0")} сек`;
+      }
+      return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+    }
+
+    function clubPrefix(title) {
+      const low = title.toLowerCase();
+      if (low.includes("трениров")) return "До тренировки";
+      if (low.includes("англий")) return "До английского";
+      if (low.includes("картинг")) return "До картинга";
+      return "До секции";
+    }
+
+    function updateDayEndBanner(jsDay, nowSec) {
+      const labelEl = document.getElementById("dayEndLabel");
+      const valEl = document.getElementById("dayEndVal");
+      if (!labelEl || !valEl) return;
+
+      if (jsDay < 1 || jsDay > 5) {
+        labelEl.textContent = "Сегодня выходной";
+        valEl.textContent = "Уроков нет";
+        return;
+      }
+
+      const dayLessons = LESSONS[jsDay] || [];
+      if (!dayLessons.length) return;
+
+      const lastLesson = dayLessons[dayLessons.length - 1];
+      const endTimeStr = BELLS[lastLesson.num].end;
+      const endSec = toSec(endTimeStr);
+
+      if (nowSec >= endSec) {
+        labelEl.textContent = `Учебный день окончен (в ${endTimeStr})`;
+        valEl.textContent = "🎉 Свободен";
+      } else {
+        labelEl.textContent = `Конец учебного дня в ${endTimeStr}`;
+        valEl.textContent = `через ${fmtLongDur(endSec - nowSec)}`;
+      }
+    }
+
     function updateHero() {
       const now = new Date();
       const jsDay = now.getDay();
@@ -634,6 +692,8 @@ const THEMES = ["dark", "light", "sky"];
 
       document.getElementById("clock").textContent =
         `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}:${String(now.getSeconds()).padStart(2, "0")}`;
+
+      updateDayEndBanner(jsDay, nowSec);
 
       const heroCard = document.getElementById("heroCard");
       const heroTag = document.getElementById("heroTag");
@@ -643,16 +703,29 @@ const THEMES = ["dark", "light", "sky"];
       let tagHtml = "СЛЕДУЮЩИЙ УРОК";
       let timerText = "В понедельник";
       let phase = "idle";
+      let customMain = null;
 
       if (jsDay >= 1 && jsDay <= 5) {
         const lastBell = BELLS[list[list.length - 1].num];
         if (nowSec >= toSec(lastBell.end)) {
           phase = "end_of_day";
-          targetDay = jsDay === 5 ? 1 : jsDay + 1;
-          list = LESSONS[targetDay];
-          activeIdx = 0;
           tagHtml = "🎉 УРОКИ ОКОНЧЕНЫ";
-          timerText = "Конец учебного дня!";
+          const todayClubs = CLUBS[jsDay] || [];
+          const nextClub = todayClubs.find(c => nowSec < toSec(c.time));
+
+          if (nextClub) {
+            customMain = {
+              subject: nextClub.title,
+              room: nextClub.place,
+              timeRange: `Начало в ${nextClub.time}`
+            };
+            timerText = `${clubPrefix(nextClub.title)}: ${fmtLongDur(toSec(nextClub.time) - nowSec)}`;
+          } else {
+            targetDay = jsDay === 5 ? 1 : jsDay + 1;
+            list = LESSONS[targetDay];
+            activeIdx = 0;
+            timerText = "Все уроки и кружки сданы!";
+          }
         } else {
           const idx = list.findIndex(item => nowSec < toSec(BELLS[item.num].end));
           activeIdx = idx >= 0 ? idx : 0;
@@ -660,15 +733,15 @@ const THEMES = ["dark", "light", "sky"];
           if (nowSec >= toSec(b.start)) {
             phase = "lesson_" + activeIdx;
             tagHtml = "СЕЙЧАС ИДЁТ";
-            timerText = `До конца: ${fmtDur(toSec(b.end) - nowSec)}`;
+            timerText = `До звонка: ${fmtDur(toSec(b.end) - nowSec)}`;
           } else if (activeIdx > 0 && nowSec >= toSec(BELLS[list[activeIdx - 1].num].end)) {
             phase = "break_" + activeIdx;
             tagHtml = `<span class="bell-anim">🔔</span> ПЕРЕМЕНА`;
-            timerText = `До звонка: ${fmtDur(toSec(b.start) - nowSec)}`;
+            timerText = `До урока: ${fmtDur(toSec(b.start) - nowSec)}`;
           } else {
             phase = "before";
             tagHtml = "СЛЕДУЮЩИЙ УРОК";
-            timerText = `Через ${fmtDur(toSec(b.start) - nowSec)}`;
+            timerText = `До урока: ${fmtDur(toSec(b.start) - nowSec)}`;
           }
         }
       }
@@ -687,10 +760,28 @@ const THEMES = ["dark", "light", "sky"];
         lastPhase = phase;
       }
 
+      heroTag.innerHTML = tagHtml;
+
+      if (customMain) {
+        document.getElementById("heroTitle").textContent = customMain.subject;
+        document.getElementById("heroRoom").textContent = customMain.room;
+        document.getElementById("heroTime").textContent = customMain.timeRange;
+        document.getElementById("heroTimer").textContent = timerText;
+
+        const todayClubs = (CLUBS[jsDay] || []).filter(c => nowSec < toSec(c.time));
+        const nextBox = document.getElementById("heroNextList");
+        nextBox.innerHTML = todayClubs.map(c => `
+          <div class="next-item">
+            <div class="next-subj">${c.title}</div>
+            <div class="next-meta">${c.time} • ${c.place}</div>
+          </div>
+        `).join("") || `<div class="next-meta">Отдых после уроков</div>`;
+        return;
+      }
+
       const main = list[activeIdx];
       const mainBell = BELLS[main.num];
 
-      heroTag.innerHTML = tagHtml;
       document.getElementById("heroTitle").textContent = main.subject;
       document.getElementById("heroRoom").textContent = fmtRoom(main.room);
       document.getElementById("heroTime").textContent = `${mainBell.start} – ${mainBell.end}`;
