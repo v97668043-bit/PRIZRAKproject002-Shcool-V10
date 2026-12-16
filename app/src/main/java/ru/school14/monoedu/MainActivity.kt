@@ -3,6 +3,8 @@ package ru.school14.monoedu
 import android.annotation.SuppressLint
 import android.app.AlarmManager
 import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -33,9 +35,26 @@ class MainActivity : AppCompatActivity() {
         settings.allowFileAccess = true
 
         webView.addJavascriptInterface(MonoBridge(), "AndroidBridge")
-        webView.loadUrl("file:///android_asset/index.html")
 
+        val effect = intent?.getStringExtra("effect") ?: "auto"
+        webView.loadUrl("file:///android_asset/index.html?effect=$effect")
+
+        refreshWidgetNow()
         scheduleAllClubReminders()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshWidgetNow()
+    }
+
+    private fun refreshWidgetNow() {
+        val mgr = AppWidgetManager.getInstance(this)
+        val ids = mgr.getAppWidgetIds(ComponentName(this, ScheduleWidgetProvider::class.java))
+        for (id in ids) {
+            ScheduleWidgetProvider.updateAppWidget(this, mgr, id)
+        }
+        ScheduleWidgetProvider.scheduleNextBellTick(this)
     }
 
     private fun scheduleAllClubReminders() {
@@ -97,6 +116,11 @@ class MainActivity : AppCompatActivity() {
         fun getSmsPhone(): String {
             return getSharedPreferences("mono_edu_prefs", Context.MODE_PRIVATE)
                 .getString("sms_phone", "") ?: ""
+        }
+
+        @JavascriptInterface
+        fun refreshWidget() {
+            runOnUiThread { refreshWidgetNow() }
         }
 
         @JavascriptInterface
