@@ -101,7 +101,6 @@
       animation: pulseRing 1.6s infinite;
     }
 
-    /* Лабиринт и Пакмен на весь экран / область виджета */
     .full-maze-overlay {
       display: none;
       position: fixed;
@@ -162,6 +161,7 @@
     body.after-school-mode #dayEndBar,
     body.after-school-mode #heroRight,
     body.after-school-mode #daysTabs,
+    body.after-school-mode #scheduleModeSwitch,
     body.after-school-mode #scheduleContainer,
     body.after-school-mode #heroRoom {
       display: none;
@@ -175,10 +175,7 @@
       background: rgba(14, 14, 14, 0.84);
     }
 
-    body[data-theme="light"].after-school-mode #heroCard {
-      background: rgba(255, 255, 255, 0.86);
-    }
-
+    body[data-theme="light"].after-school-mode #heroCard,
     body[data-theme="sky"].after-school-mode #heroCard {
       background: rgba(255, 255, 255, 0.86);
     }
@@ -224,7 +221,6 @@
       color: var(--accent-text);
     }
 
-    /* Увеличенные часы в шапке */
     .clock {
       font-variant-numeric: tabular-nums;
       font-size: 20px;
@@ -248,15 +244,8 @@
       gap: 8px;
       font-size: 12px;
     }
-    .day-end-label {
-      color: var(--muted);
-      font-weight: 700;
-    }
-    .day-end-val {
-      font-variant-numeric: tabular-nums;
-      font-weight: 800;
-      color: var(--text);
-    }
+    .day-end-label { color: var(--muted); font-weight: 700; }
+    .day-end-val { font-variant-numeric: tabular-nums; font-weight: 800; color: var(--text); }
 
     .hero {
       background: var(--surface);
@@ -295,7 +284,6 @@
       margin-bottom: 10px;
     }
 
-    /* Крупный таймер часов / отсчёта */
     .hero-time {
       font-variant-numeric: tabular-nums;
       font-size: 32px;
@@ -338,7 +326,6 @@
     }
     .day-btn.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
 
-    /* Меню «Уроки» и «Перемены» */
     .mode-switch {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -709,7 +696,7 @@
       return (d >= 1 && d <= 5) ? d : 1;
     })();
 
-    let scheduleMode = "lessons"; // "lessons" | "breaks"
+    let scheduleMode = "lessons";
     let lastPhase = "";
 
     function toSec(hhmm) {
@@ -793,13 +780,13 @@
 
       if (isAfterTrainingUntilEight(jsDay, nowSec)) {
         labelEl.textContent = "После тренировки";
-        valEl.textContent = "кроки в 8:00";
+        valEl.textContent = "Уроки начало в 8:00";
         return;
       }
 
       if (jsDay < 1 || jsDay > 5) {
         labelEl.textContent = "Сегодня выходной";
-        valEl.textContent = "Уроков нет";
+        valEl.textContent = "Уроки нет";
         return;
       }
 
@@ -868,8 +855,8 @@
             phase = "after_training_8";
             tagHtml = "ПОСЛЕ ТРЕНИРОВКИ";
             document.getElementById("heroTitle").textContent = "Тренировка завершена";
-            document.getElementById("heroTime").textContent = "кроки в 8:00";
-            document.getElementById("heroTimer").textContent = "кроки в 8:00";
+            document.getElementById("heroTime").textContent = "Уроки начало в 8:00";
+            document.getElementById("heroTimer").textContent = "Уроки начало в 8:00";
           } else {
             phase = "after_done";
             tagHtml = "ДЕНЬ ЗАВЕРШЁН";
@@ -902,8 +889,8 @@
         if (isAfterTrainingUntilEight(jsDay, nowSec)) {
           tagHtml = "ПОСЛЕ ТРЕНИРОВКИ";
           document.getElementById("heroTitle").textContent = "Тренировка завершена";
-          document.getElementById("heroTime").textContent = "кроки в 8:00";
-          document.getElementById("heroTimer").textContent = "кроки в 8:00";
+          document.getElementById("heroTime").textContent = "Уроки начало в 8:00";
+          document.getElementById("heroTimer").textContent = "Уроки начало в 8:00";
         }
       }
 
@@ -1007,7 +994,7 @@
       let clubsHtml = "";
       clubs.forEach(c => {
         const afterTrainingNow = isToday && c.title.toLowerCase().includes("тренировка") && nowSec >= toSec(c.end);
-        const subText = afterTrainingNow ? "кроки в 8:00" : `${c.place} • SMS в ${c.remind}`;
+        const subText = afterTrainingNow ? "Уроки начало в 8:00" : `${c.place} • SMS в ${c.remind}`;
         clubsHtml += `
           <div class="card">
             <div class="card-left">
