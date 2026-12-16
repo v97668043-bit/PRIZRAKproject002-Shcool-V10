@@ -3,13 +3,13 @@
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_bg_dark">
+    android:background="@drawable/widget_bg_light">
 
     <ImageView
         android:id="@+id/widget_maze_bg"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:alpha="0.34"
+        android:alpha="0.16"
         android:contentDescription="Лабиринт с Пакменом"
         android:scaleType="fitXY"
         android:visibility="gone" />
@@ -34,9 +34,10 @@
                 android:id="@+id/widget_header"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:letterSpacing="0.06"
                 android:singleLine="true"
                 android:text="ДО НАЧАЛА УРОКА"
-                android:textColor="#B8B8B8"
+                android:textColor="#111111"
                 android:textSize="11sp"
                 android:textStyle="bold" />
 
@@ -47,8 +48,12 @@
                 android:layout_marginTop="6dp"
                 android:countDown="true"
                 android:fontFeatureSettings="tnum"
+                android:shadowColor="#220284C7"
+                android:shadowDx="0"
+                android:shadowDy="2"
+                android:shadowRadius="4"
                 android:singleLine="true"
-                android:textColor="#FFFFFF"
+                android:textColor="#0284C7"
                 android:textSize="34sp"
                 android:textStyle="bold" />
 
@@ -60,7 +65,7 @@
                 android:ellipsize="end"
                 android:singleLine="true"
                 android:text="Начало в 08:30"
-                android:textColor="#FFFFFF"
+                android:textColor="#111111"
                 android:textSize="13sp"
                 android:textStyle="bold" />
 
@@ -75,10 +80,10 @@
                     android:id="@+id/widget_icon_badge"
                     android:layout_width="26dp"
                     android:layout_height="26dp"
-                    android:background="@drawable/badge_bg_dark"
+                    android:background="@drawable/badge_bg_light"
                     android:gravity="center"
                     android:text="1"
-                    android:textColor="#FFFFFF"
+                    android:textColor="#111111"
                     android:textSize="12sp"
                     android:textStyle="bold" />
 
@@ -91,7 +96,7 @@
                     android:ellipsize="end"
                     android:singleLine="true"
                     android:text="Вероятность и статистика"
-                    android:textColor="#E0E0E0"
+                    android:textColor="#111111"
                     android:textSize="12sp"
                     android:textStyle="bold" />
 
@@ -100,14 +105,14 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
-                    android:background="@drawable/badge_bg_dark"
+                    android:background="@drawable/badge_bg_light"
                     android:paddingLeft="6dp"
                     android:paddingTop="2dp"
                     android:paddingRight="6dp"
                     android:paddingBottom="2dp"
                     android:singleLine="true"
                     android:text="каб. 36"
-                    android:textColor="#E0E0E0"
+                    android:textColor="#111111"
                     android:textSize="11sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -119,7 +124,7 @@
                 android:layout_marginTop="6dp"
                 android:singleLine="true"
                 android:text="● ○ ○ ○ ○ ○ ○"
-                android:textColor="#FFFFFF"
+                android:textColor="#111111"
                 android:textSize="10sp" />
         </LinearLayout>
 
@@ -129,7 +134,7 @@
             android:layout_height="match_parent"
             android:layout_marginStart="12dp"
             android:layout_weight="1"
-            android:background="@drawable/badge_bg_dark"
+            android:background="@drawable/badge_bg_light"
             android:gravity="center_vertical"
             android:orientation="vertical"
             android:padding="12dp">
@@ -138,9 +143,10 @@
                 android:id="@+id/widget_next_header"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:letterSpacing="0.06"
                 android:singleLine="true"
                 android:text="ДАЛЬШЕ"
-                android:textColor="#A8A8A8"
+                android:textColor="#111111"
                 android:textSize="11sp"
                 android:textStyle="bold" />
 
@@ -152,7 +158,7 @@
                 android:ellipsize="end"
                 android:singleLine="true"
                 android:text="История"
-                android:textColor="#FFFFFF"
+                android:textColor="#111111"
                 android:textSize="12sp"
                 android:textStyle="bold" />
 
@@ -162,7 +168,7 @@
                 android:layout_height="wrap_content"
                 android:singleLine="true"
                 android:text="Начало в 09:15 • каб. 27"
-                android:textColor="#A0A0A0"
+                android:textColor="#111111"
                 android:textSize="11sp" />
 
             <TextView
@@ -173,7 +179,7 @@
                 android:ellipsize="end"
                 android:singleLine="true"
                 android:text="Ин.яз.(англ.)"
-                android:textColor="#FFFFFF"
+                android:textColor="#111111"
                 android:textSize="12sp"
                 android:textStyle="bold" />
 
@@ -183,7 +189,7 @@
                 android:layout_height="wrap_content"
                 android:singleLine="true"
                 android:text="Начало в 10:15 • каб. 9"
-                android:textColor="#A0A0A0"
+                android:textColor="#111111"
                 android:textSize="11sp" />
 
             <TextView
@@ -194,7 +200,7 @@
                 android:ellipsize="end"
                 android:singleLine="true"
                 android:text="Русский язык"
-                android:textColor="#FFFFFF"
+                android:textColor="#111111"
                 android:textSize="12sp"
                 android:textStyle="bold" />
 
@@ -204,7 +210,7 @@
                 android:layout_height="wrap_content"
                 android:singleLine="true"
                 android:text="Начало в 11:15 • каб. 33"
-                android:textColor="#A0A0A0"
+                android:textColor="#111111"
                 android:textSize="11sp" />
         </LinearLayout>
 
