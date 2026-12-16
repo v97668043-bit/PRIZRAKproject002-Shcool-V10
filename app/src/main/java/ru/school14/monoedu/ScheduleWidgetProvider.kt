@@ -7,6 +7,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.os.Build
 import android.os.SystemClock
 import android.widget.RemoteViews
@@ -104,6 +105,77 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             return (target.timeInMillis - now.timeInMillis).coerceAtLeast(0L)
         }
 
+        private fun applyWidgetTheme(views: RemoteViews, theme: String, isConfetti: Boolean, isBreak: Boolean) {
+            if (isConfetti) {
+                views.setInt(R.id.widget_root, "setBackgroundResource", R.drawable.widget_bg_confetti)
+                views.setInt(R.id.widget_icon_badge, "setBackgroundResource", R.drawable.badge_bg_dark)
+                views.setInt(R.id.widget_room, "setBackgroundResource", R.drawable.badge_bg_dark)
+                views.setInt(R.id.widget_right_panel, "setBackgroundResource", R.drawable.badge_bg_dark)
+                setAllTextColors(views, Color.parseColor("#38BDF8"), Color.WHITE, Color.parseColor("#BAE6FD"))
+                return
+            }
+
+            when (theme) {
+                "light" -> {
+                    views.setInt(R.id.widget_root, "setBackgroundResource", R.drawable.widget_bg_light)
+                    views.setInt(R.id.widget_icon_badge, "setBackgroundResource", R.drawable.badge_bg_light)
+                    views.setInt(R.id.widget_room, "setBackgroundResource", R.drawable.badge_bg_light)
+                    views.setInt(R.id.widget_right_panel, "setBackgroundResource", R.drawable.badge_bg_light)
+                    setAllTextColors(
+                        views,
+                        if (isBreak) Color.parseColor("#111111") else Color.parseColor("#52525B"),
+                        Color.parseColor("#111111"),
+                        Color.parseColor("#52525B")
+                    )
+                }
+                "sky" -> {
+                    views.setInt(R.id.widget_root, "setBackgroundResource", R.drawable.widget_bg_sky)
+                    views.setInt(R.id.widget_icon_badge, "setBackgroundResource", R.drawable.badge_bg_sky)
+                    views.setInt(R.id.widget_room, "setBackgroundResource", R.drawable.badge_bg_sky)
+                    views.setInt(R.id.widget_right_panel, "setBackgroundResource", R.drawable.badge_bg_sky)
+                    setAllTextColors(
+                        views,
+                        Color.parseColor("#0284C7"),
+                        Color.parseColor("#0C2D48"),
+                        Color.parseColor("#4B7799")
+                    )
+                }
+                else -> {
+                    views.setInt(
+                        R.id.widget_root,
+                        "setBackgroundResource",
+                        if (isBreak) R.drawable.widget_bg_bell else R.drawable.widget_bg_dark
+                    )
+                    views.setInt(R.id.widget_icon_badge, "setBackgroundResource", R.drawable.badge_bg_dark)
+                    views.setInt(R.id.widget_room, "setBackgroundResource", R.drawable.badge_bg_dark)
+                    views.setInt(R.id.widget_right_panel, "setBackgroundResource", R.drawable.badge_bg_dark)
+                    setAllTextColors(
+                        views,
+                        if (isBreak) Color.WHITE else Color.parseColor("#A0A0A0"),
+                        Color.WHITE,
+                        Color.parseColor("#9E9E9E")
+                    )
+                }
+            }
+        }
+
+        private fun setAllTextColors(views: RemoteViews, accentColor: Int, primaryColor: Int, mutedColor: Int) {
+            views.setTextColor(R.id.widget_header, accentColor)
+            views.setTextColor(R.id.widget_icon_badge, primaryColor)
+            views.setTextColor(R.id.widget_status, primaryColor)
+            views.setTextColor(R.id.widget_room, primaryColor)
+            views.setTextColor(R.id.widget_timer, primaryColor)
+            views.setTextColor(R.id.widget_subline, mutedColor)
+            views.setTextColor(R.id.widget_dots, primaryColor)
+            views.setTextColor(R.id.widget_next_header, accentColor)
+            views.setTextColor(R.id.widget_next_1_title, primaryColor)
+            views.setTextColor(R.id.widget_next_1_meta, mutedColor)
+            views.setTextColor(R.id.widget_next_2_title, primaryColor)
+            views.setTextColor(R.id.widget_next_2_meta, mutedColor)
+            views.setTextColor(R.id.widget_next_3_title, primaryColor)
+            views.setTextColor(R.id.widget_next_3_meta, mutedColor)
+        }
+
         fun updateAppWidget(
             context: Context,
             appWidgetManager: AppWidgetManager,
@@ -111,6 +183,8 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
         ) {
             val views = RemoteViews(context.packageName, R.layout.widget_schedule)
             var launchEffect = "none"
+            val currentTheme = context.getSharedPreferences("mono_edu_prefs", Context.MODE_PRIVATE)
+                .getString("app_theme", "dark") ?: "dark"
 
             try {
                 val cal = Calendar.getInstance()
@@ -120,7 +194,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
 
                 if (todayLessons.isNotEmpty() && nowMin >= todayLessons.last().endMin) {
                     launchEffect = "confetti"
-                    views.setInt(R.id.widget_root, "setBackgroundResource", R.drawable.widget_bg_confetti)
+                    applyWidgetTheme(views, currentTheme, isConfetti = true, isBreak = false)
                     views.setTextViewText(R.id.widget_header, "🎉 УРОКИ ОКОНЧЕНЫ")
                     views.setTextViewText(R.id.widget_icon_badge, "🎉")
                     views.setTextViewText(R.id.widget_status, "Конец учебного дня!")
@@ -167,19 +241,18 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                             isLessonNow = true
                             headerLabel = "СЕЙЧАС ИДЁТ"
                             dayLabel = current.timeRange()
-                            views.setInt(R.id.widget_root, "setBackgroundResource", R.drawable.widget_bg_dark)
                         } else if (activeIdx > 0 && nowMin >= lessons[activeIdx - 1].endMin) {
                             isBreakNow = true
                             launchEffect = "bell"
                             headerLabel = "🔔 ЗВОНОК • ПЕРЕМЕНА"
                             dayLabel = "След. в ${current.startFormatted()}"
-                            views.setInt(R.id.widget_root, "setBackgroundResource", R.drawable.widget_bg_bell)
                         } else {
                             headerLabel = "СЛЕДУЮЩИЙ УРОК"
                             dayLabel = "Сегодня • ${current.timeRange()}"
-                            views.setInt(R.id.widget_root, "setBackgroundResource", R.drawable.widget_bg_dark)
                         }
                     }
+
+                    applyWidgetTheme(views, currentTheme, isConfetti = false, isBreak = isBreakNow)
 
                     if (lessons.isNotEmpty()) {
                         val mainLesson = lessons[activeIdx]
