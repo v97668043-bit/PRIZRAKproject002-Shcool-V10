@@ -10,15 +10,18 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.RadialGradient
+import android.graphics.RectF
+import android.graphics.Shader
 import android.os.Build
 import android.os.SystemClock
 import android.view.View
 import android.widget.RemoteViews
 import java.util.Calendar
-import kotlin.math.cos
-import kotlin.math.sin
+import java.util.Random
 
 class ScheduleWidgetProvider : AppWidgetProvider() {
 
@@ -60,9 +63,6 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
 
     companion object {
         const val ACTION_BELL_TICK = "ru.school14.monoedu.ACTION_BELL_TICK"
-
-        private val TIMER_SKY_BLUE = Color.parseColor("#0284C7")
-        private val TEXT_PURE_BLACK = Color.parseColor("#111111")
 
         private fun slotsForDay(dayOfWeek: Int): List<AfterSchoolSlot> = when (dayOfWeek) {
             Calendar.MONDAY -> listOf(
@@ -187,111 +187,167 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             views.setChronometer(R.id.widget_timer, SystemClock.elapsedRealtime(), text, false)
         }
 
-        private fun drawStar(
-            canvas: Canvas,
-            cx: Float,
-            cy: Float,
-            outerRadius: Float,
-            innerRadius: Float,
-            points: Int,
-            paint: Paint
-        ) {
-            val path = Path()
-            val totalVertices = points * 2
-            val angleStep = Math.PI / points
-            for (i in 0 until totalVertices) {
-                val r = if (i % 2 == 0) outerRadius else innerRadius
-                val angle = i * angleStep - Math.PI / 2.0
-                val x = cx + (r * cos(angle)).toFloat()
-                val y = cy + (r * sin(angle)).toFloat()
-                if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-            }
-            path.close()
-            canvas.drawPath(path, paint)
-        }
-
-        private fun buildStarsBitmap(width: Int, height: Int, seed: Int): Bitmap {
+        /**
+         * Рисует космический фон с Млечным Путем и россыпью звёзд как на референсе,
+         * автоматически меняя цветовую палитру под выбранную тему ("dark", "light", "sky").
+         */
+        private fun buildCosmicBackgroundBitmap(width: Int, height: Int, theme: String): Bitmap {
             val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bitmap)
 
-            val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = TIMER_SKY_BLUE
+            val clipPath = Path().apply {
+                addRoundRect(
+                    RectF(0f, 0f, width.toFloat(), height.toFloat()),
+                    36f,
+                    36f,
+                    Path.Direction.CW
+                )
+            }
+            canvas.clipPath(clipPath)
+
+            val (topColor, midColor, bottomColor, nebulaCore, starColor) = when (theme) {
+                "light" -> arrayOf(
+                    Color.parseColor("#DBEAFE"),
+                    Color.parseColor("#EFF6FF"),
+                    Color.parseColor("#F8FAFC"),
+                    Color.parseColor("#6693C5FD"),
+                    Color.parseColor("#0284C7")
+                )
+                "dark" -> arrayOf(
+                    Color.parseColor("#02040A"),
+                    Color.parseColor("#091124"),
+                    Color.parseColor("#0F1D3A"),
+                    Color.parseColor("#5538BDF8"),
+                    Color.parseColor("#FFFFFF")
+                )
+                else -> arrayOf(
+                    // Тема "sky" — глубокий синий космос и Млечный Путь как на фото-референсе
+                    Color.parseColor("#03132B"),
+                    Color.parseColor("#0A346B"),
+                    Color.parseColor("#1D63B8"),
+                    Color.parseColor("#88BAE6FD"),
+                    Color.parseColor("#FFFFFF")
+                )
+            }
+
+            // 1. Базовый космический градиент неба
+            val skyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = LinearGradient(
+                    0f,
+                    0f,
+                    width * 0.15f,
+                    height.toFloat(),
+                    intArrayOf(topColor, midColor, bottomColor),
+                    floatArrayOf(0f, 0.55f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+            }
+            canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), skyPaint)
+
+            // 2. Свечение Млечного Пути (вертикально-диагональная полоса туманности)
+            val nebulaPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+            val bandSteps = 9
+            for (i in 0..bandSteps) {
+                val t = i.toFloat() / bandSteps
+                val cx = width * (0.44f + (t - 0.5f) * 0.08f)
+                val cy = height * t
+                val radius = width * (0.24f + 0.06f * (i % 3))
+                nebulaPaint.shader = RadialGradient(
+                    cx,
+                    cy,
+                    radius,
+                    intArrayOf(nebulaCore, Color.TRANSPARENT),
+                    floatArrayOf(0f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawCircle(cx, cy, radius, nebulaPaint)
+            }
+
+            // 3. Россыпь мелких и ярких звёзд с повышенной плотностью вдоль Млечного Пути
+            val rng = Random(14072026L)
+            val starPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = starColor
                 style = Paint.Style.FILL
             }
-            val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = TIMER_SKY_BLUE
-                style = Paint.Style.STROKE
-                strokeWidth = 2.2f
-            }
 
-            // Координаты звёзд по всей площади виджета (доля X, доля Y, радиус, кол-во лучей, заливка)
-            val stars = listOf(
-                floatArrayOf(0.08f, 0.18f, 11f, 5f, 1f),
-                floatArrayOf(0.22f, 0.12f, 7f, 4f, 0f),
-                floatArrayOf(0.38f, 0.22f, 13f, 5f, 0f),
-                floatArrayOf(0.54f, 0.14f, 9f, 4f, 1f),
-                floatArrayOf(0.72f, 0.20f, 12f, 5f, 1f),
-                floatArrayOf(0.90f, 0.16f, 8f, 4f, 0f),
-                floatArrayOf(0.14f, 0.52f, 9f, 4f, 0f),
-                floatArrayOf(0.31f, 0.48f, 12f, 5f, 1f),
-                floatArrayOf(0.49f, 0.55f, 8f, 4f, 1f),
-                floatArrayOf(0.66f, 0.46f, 11f, 5f, 0f),
-                floatArrayOf(0.84f, 0.52f, 13f, 5f, 1f),
-                floatArrayOf(0.10f, 0.84f, 12f, 5f, 1f),
-                floatArrayOf(0.27f, 0.86f, 8f, 4f, 0f),
-                floatArrayOf(0.45f, 0.82f, 11f, 5f, 0f),
-                floatArrayOf(0.63f, 0.88f, 9f, 4f, 1f),
-                floatArrayOf(0.80f, 0.80f, 12f, 5f, 0f),
-                floatArrayOf(0.93f, 0.85f, 8f, 4f, 1f)
-            )
-
-            stars.forEachIndexed { idx, s ->
-                val pulse = if ((idx + seed) % 3 == 0) 1.18f else 0.92f
-                val cx = s[0] * width
-                val cy = s[1] * height
-                val outerR = s[2] * pulse
-                val innerR = outerR * 0.42f
-                val pts = s[3].toInt()
-                val paint = if (s[4] > 0.5f) fillPaint else strokePaint
-                drawStar(canvas, cx, cy, outerR, innerR, pts, paint)
+            for (i in 0 until 260) {
+                val inBand = rng.nextFloat() < 0.55f
+                val x = if (inBand) {
+                    val spread = (rng.nextGaussian() * 0.11).toFloat()
+                    (width * (0.44f + spread)).coerceIn(4f, width - 4f)
+                } else {
+                    rng.nextFloat() * width
+                }
+                val y = rng.nextFloat() * height
+                val radius = if (rng.nextFloat() < 0.14f) {
+                    1.6f + rng.nextFloat() * 1.1f
+                } else {
+                    0.6f + rng.nextFloat() * 0.9f
+                }
+                starPaint.alpha = if (inBand) 130 + rng.nextInt(125) else 90 + rng.nextInt(140)
+                canvas.drawCircle(x, y, radius, starPaint)
             }
 
             return bitmap
         }
 
-        private fun applySkyAndBlackStyle(views: RemoteViews) {
-            views.setInt(R.id.widget_root, "setBackgroundResource", R.drawable.widget_bg_light)
-            views.setInt(R.id.widget_icon_badge, "setBackgroundResource", R.drawable.badge_bg_light)
-            views.setInt(R.id.widget_room, "setBackgroundResource", R.drawable.badge_bg_light)
-            views.setInt(R.id.widget_right_panel, "setBackgroundResource", R.drawable.badge_bg_light)
+        private fun applyThemeStyle(context: Context, views: RemoteViews) {
+            val prefs = context.getSharedPreferences("mono_edu_prefs", Context.MODE_PRIVATE)
+            val theme = prefs.getString("app_theme", "sky") ?: "sky"
 
-            views.setTextColor(R.id.widget_timer, TIMER_SKY_BLUE)
-            views.setTextColor(R.id.widget_header, TEXT_PURE_BLACK)
-            views.setTextColor(R.id.widget_icon_badge, TEXT_PURE_BLACK)
-            views.setTextColor(R.id.widget_status, TEXT_PURE_BLACK)
-            views.setTextColor(R.id.widget_room, TEXT_PURE_BLACK)
-            views.setTextColor(R.id.widget_subline, TEXT_PURE_BLACK)
-            views.setTextColor(R.id.widget_dots, TEXT_PURE_BLACK)
-            views.setTextColor(R.id.widget_next_header, TEXT_PURE_BLACK)
-            views.setTextColor(R.id.widget_next_1_title, TEXT_PURE_BLACK)
-            views.setTextColor(R.id.widget_next_1_meta, TEXT_PURE_BLACK)
-            views.setTextColor(R.id.widget_next_2_title, TEXT_PURE_BLACK)
-            views.setTextColor(R.id.widget_next_2_meta, TEXT_PURE_BLACK)
-            views.setTextColor(R.id.widget_next_3_title, TEXT_PURE_BLACK)
-            views.setTextColor(R.id.widget_next_3_meta, TEXT_PURE_BLACK)
-        }
-
-        private fun setStarsVisibility(views: RemoteViews, showStars: Boolean) {
-            if (showStars) {
-                val seed = ((System.currentTimeMillis() / 1000L) % 12L).toInt()
-                views.setImageViewBitmap(
-                    R.id.widget_stars_bg,
-                    buildStarsBitmap(360, 220, seed)
+            val (bgRes, badgeRes, timerColor, primaryTextColor, secondaryTextColor) = when (theme) {
+                "light" -> listOf(
+                    R.drawable.widget_bg_light,
+                    R.drawable.badge_bg_light,
+                    Color.parseColor("#0284C7"),
+                    Color.parseColor("#0F172A"),
+                    Color.parseColor("#334155")
                 )
-                views.setViewVisibility(R.id.widget_stars_bg, View.VISIBLE)
-            } else {
-                views.setViewVisibility(R.id.widget_stars_bg, View.GONE)
+                "dark" -> listOf(
+                    R.drawable.widget_bg_dark,
+                    R.drawable.badge_bg_dark,
+                    Color.parseColor("#38BDF8"),
+                    Color.parseColor("#FFFFFF"),
+                    Color.parseColor("#CBD5E1")
+                )
+                else -> listOf(
+                    R.drawable.widget_bg_sky,
+                    R.drawable.badge_bg_sky,
+                    Color.parseColor("#38BDF8"),
+                    Color.parseColor("#FFFFFF"),
+                    Color.parseColor("#E0F2FE")
+                )
             }
+
+            views.setInt(R.id.widget_root, "setBackgroundResource", bgRes as Int)
+            views.setInt(R.id.widget_icon_badge, "setBackgroundResource", badgeRes as Int)
+            views.setInt(R.id.widget_room, "setBackgroundResource", badgeRes)
+            views.setInt(R.id.widget_right_panel, "setBackgroundResource", badgeRes)
+
+            views.setImageViewBitmap(
+                R.id.widget_stars_bg,
+                buildCosmicBackgroundBitmap(520, 260, theme)
+            )
+            views.setViewVisibility(R.id.widget_stars_bg, View.VISIBLE)
+
+            val tColor = timerColor as Int
+            val pColor = primaryTextColor as Int
+            val sColor = secondaryTextColor as Int
+
+            views.setTextColor(R.id.widget_timer, tColor)
+            views.setTextColor(R.id.widget_header, pColor)
+            views.setTextColor(R.id.widget_icon_badge, pColor)
+            views.setTextColor(R.id.widget_status, pColor)
+            views.setTextColor(R.id.widget_room, pColor)
+            views.setTextColor(R.id.widget_subline, pColor)
+            views.setTextColor(R.id.widget_dots, sColor)
+            views.setTextColor(R.id.widget_next_header, pColor)
+            views.setTextColor(R.id.widget_next_1_title, pColor)
+            views.setTextColor(R.id.widget_next_1_meta, sColor)
+            views.setTextColor(R.id.widget_next_2_title, pColor)
+            views.setTextColor(R.id.widget_next_2_meta, sColor)
+            views.setTextColor(R.id.widget_next_3_title, pColor)
+            views.setTextColor(R.id.widget_next_3_meta, sColor)
         }
 
         fun updateAppWidget(
@@ -302,7 +358,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val views = RemoteViews(context.packageName, R.layout.widget_schedule)
             var launchEffect = "none"
 
-            applySkyAndBlackStyle(views)
+            applyThemeStyle(context, views)
 
             try {
                 val cal = Calendar.getInstance()
@@ -319,7 +375,6 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     val activeSlot = todaySlots.firstOrNull { nowMin in it.startMin until it.endMin }
 
                     if (upcomingSlot != null) {
-                        setStarsVisibility(views, showStars = false)
                         views.setViewVisibility(R.id.widget_icon_badge, View.VISIBLE)
                         views.setViewVisibility(R.id.widget_status, View.VISIBLE)
                         views.setViewVisibility(R.id.widget_room, View.VISIBLE)
@@ -333,7 +388,6 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                         views.setTextViewText(R.id.widget_room, upcomingSlot.place)
                         views.setTextViewText(R.id.widget_dots, upcomingSlot.timeText)
                     } else if (activeSlot != null) {
-                        setStarsVisibility(views, showStars = false)
                         views.setViewVisibility(R.id.widget_icon_badge, View.VISIBLE)
                         views.setViewVisibility(R.id.widget_status, View.VISIBLE)
                         views.setViewVisibility(R.id.widget_room, View.VISIBLE)
@@ -347,7 +401,6 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                         views.setTextViewText(R.id.widget_room, activeSlot.place)
                         views.setTextViewText(R.id.widget_dots, activeSlot.timeText)
                     } else if (afterTraining) {
-                        setStarsVisibility(views, showStars = true)
                         views.setViewVisibility(R.id.widget_icon_badge, View.GONE)
                         views.setViewVisibility(R.id.widget_room, View.GONE)
                         views.setViewVisibility(R.id.widget_status, View.VISIBLE)
@@ -360,7 +413,6 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                         views.setTextViewText(R.id.widget_status, "Отдых после тренировки")
                         views.setTextViewText(R.id.widget_dots, "Школа №14 • 7 А")
                     } else {
-                        setStarsVisibility(views, showStars = true)
                         views.setViewVisibility(R.id.widget_icon_badge, View.GONE)
                         views.setViewVisibility(R.id.widget_room, View.GONE)
                         views.setViewVisibility(R.id.widget_status, View.VISIBLE)
@@ -419,9 +471,6 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                             sublineText = "Начало в ${current.startFormatted()}"
                         }
                     }
-
-                    // Звёзды появляются в перемену и свободное время, во время урока скрыты
-                    setStarsVisibility(views, showStars = isBreakNow)
 
                     if (lessons.isNotEmpty()) {
                         val mainLesson = lessons[activeIdx]
