@@ -187,6 +187,64 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             views.setChronometer(R.id.widget_timer, SystemClock.elapsedRealtime(), text, false)
         }
 
+        private fun drawBlackHole(
+            canvas: Canvas,
+            cx: Float,
+            cy: Float,
+            coreRadius: Float,
+            haloOuterColor: Int,
+            haloInnerColor: Int,
+            coreColor: Int,
+            ringColor: Int
+        ) {
+            // 1. Внешнее аккреционное свечение, плавно сливающееся с фоном темы
+            val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = RadialGradient(
+                    cx,
+                    cy,
+                    coreRadius * 3.1f,
+                    intArrayOf(haloInnerColor, haloOuterColor, Color.TRANSPARENT),
+                    floatArrayOf(0.28f, 0.58f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+            }
+            canvas.drawCircle(cx, cy, coreRadius * 3.1f, haloPaint)
+
+            // 2. Наклонённый диск аккреции
+            canvas.save()
+            canvas.rotate(-22f, cx, cy)
+            val diskPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = coreRadius * 0.22f
+                color = ringColor
+                alpha = 95
+            }
+            val diskRect = RectF(
+                cx - coreRadius * 2.15f,
+                cy - coreRadius * 0.58f,
+                cx + coreRadius * 2.15f,
+                cy + coreRadius * 0.58f
+            )
+            canvas.drawOval(diskRect, diskPaint)
+            canvas.restore()
+
+            // 3. Горизонт событий (центр чёрной дыры)
+            val corePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.FILL
+                color = coreColor
+            }
+            canvas.drawCircle(cx, cy, coreRadius, corePaint)
+
+            // 4. Тонкая фотонная сфера по краю
+            val photonPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = 1.6f
+                color = ringColor
+                alpha = 150
+            }
+            canvas.drawCircle(cx, cy, coreRadius * 1.04f, photonPaint)
+        }
+
         private fun buildCosmicBackgroundBitmap(width: Int, height: Int, theme: String): Bitmap {
             val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bitmap)
@@ -201,39 +259,57 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             }
             canvas.clipPath(clipPath)
 
-            val (topColor, midColor, bottomColor, nebulaCore, starColor) = when (theme) {
-                "light" -> arrayOf(
-                    // Светлая тема: белое небо и чёрные звёзды
-                    Color.parseColor("#FFFFFF"),
-                    Color.parseColor("#F8FAFC"),
-                    Color.parseColor("#F1F5F9"),
-                    Color.parseColor("#22111111"),
-                    Color.parseColor("#111111")
-                )
-                "sky" -> arrayOf(
-                    // Голубо-белая тема: голубое небо и белые звёзды
-                    Color.parseColor("#0369A1"),
-                    Color.parseColor("#0284C7"),
-                    Color.parseColor("#38BDF8"),
-                    Color.parseColor("#77FFFFFF"),
-                    Color.parseColor("#FFFFFF")
-                )
-                else -> arrayOf(
-                    // Тёмная тема ("dark"): чёрное небо и белые звёзды
-                    Color.parseColor("#050505"),
-                    Color.parseColor("#0A0A0A"),
-                    Color.parseColor("#121212"),
-                    Color.parseColor("#33FFFFFF"),
-                    Color.parseColor("#FFFFFF")
-                )
+            val topColor: Int
+            val midColor: Int
+            val bottomColor: Int
+            val starColor: Int
+            val bhCoreColor: Int
+            val bhHaloInner: Int
+            val bhHaloOuter: Int
+            val bhRingColor: Int
+
+            when (theme) {
+                "light" -> {
+                    // Светлая тема: чисто белое небо, много чёрных звёзд и гармоничная тёмная дыра
+                    topColor = Color.parseColor("#FFFFFF")
+                    midColor = Color.parseColor("#F8FAFC")
+                    bottomColor = Color.parseColor("#F1F5F9")
+                    starColor = Color.parseColor("#111111")
+                    bhCoreColor = Color.parseColor("#0F172A")
+                    bhHaloInner = Color.parseColor("#441E293B")
+                    bhHaloOuter = Color.parseColor("#1A64748B")
+                    bhRingColor = Color.parseColor("#334155")
+                }
+                "sky" -> {
+                    // Голубо-белая тема: глубокое голубое небо без белых пятен, много белых звёзд
+                    topColor = Color.parseColor("#0369A1")
+                    midColor = Color.parseColor("#0284C7")
+                    bottomColor = Color.parseColor("#0EA5E9")
+                    starColor = Color.parseColor("#FFFFFF")
+                    bhCoreColor = Color.parseColor("#02162B")
+                    bhHaloInner = Color.parseColor("#6603284D")
+                    bhHaloOuter = Color.parseColor("#2638BDF8")
+                    bhRingColor = Color.parseColor("#7DD3FC")
+                }
+                else -> {
+                    // Тёмная тема ("dark"): чисто чёрное небо, много белых звёзд и чёрная дыра
+                    topColor = Color.parseColor("#050505")
+                    midColor = Color.parseColor("#09090B")
+                    bottomColor = Color.parseColor("#111114")
+                    starColor = Color.parseColor("#FFFFFF")
+                    bhCoreColor = Color.parseColor("#000000")
+                    bhHaloInner = Color.parseColor("#4438BDF8")
+                    bhHaloOuter = Color.parseColor("#18FFFFFF")
+                    bhRingColor = Color.parseColor("#94A3B8")
+                }
             }
 
-            // 1. Фон неба
+            // 1. Чистый градиентный фон без белой вспышки
             val skyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 shader = LinearGradient(
                     0f,
                     0f,
-                    width * 0.12f,
+                    width * 0.15f,
                     height.toFloat(),
                     intArrayOf(topColor, midColor, bottomColor),
                     floatArrayOf(0f, 0.5f, 1f),
@@ -242,47 +318,51 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             }
             canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), skyPaint)
 
-            // 2. Полоса Млечного Пути с референса
-            val nebulaPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-            val bandSteps = 9
-            for (i in 0..bandSteps) {
-                val t = i.toFloat() / bandSteps
-                val cx = width * (0.44f + (t - 0.5f) * 0.08f)
-                val cy = height * t
-                val radius = width * (0.24f + 0.06f * (i % 3))
-                nebulaPaint.shader = RadialGradient(
-                    cx,
-                    cy,
-                    radius,
-                    intArrayOf(nebulaCore, Color.TRANSPARENT),
-                    floatArrayOf(0f, 1f),
-                    Shader.TileMode.CLAMP
-                )
-                canvas.drawCircle(cx, cy, radius, nebulaPaint)
-            }
+            // 2. Две чёрные дыры разного масштаба, плавно вписанные в композицию
+            drawBlackHole(
+                canvas = canvas,
+                cx = width * 0.43f,
+                cy = height * 0.30f,
+                coreRadius = 15f,
+                haloOuterColor = bhHaloOuter,
+                haloInnerColor = bhHaloInner,
+                coreColor = bhCoreColor,
+                ringColor = bhRingColor
+            )
+            drawBlackHole(
+                canvas = canvas,
+                cx = width * 0.16f,
+                cy = height * 0.78f,
+                coreRadius = 9.5f,
+                haloOuterColor = bhHaloOuter,
+                haloInnerColor = bhHaloInner,
+                coreColor = bhCoreColor,
+                ringColor = bhRingColor
+            )
 
-            // 3. Россыпь звёзд вдоль Млечного Пути и по всему небу
-            val rng = Random(14072026L)
+            // 3. Увеличенная россыпь звёзд по всему виджету (460 звёзд)
+            val rng = Random(20261216L)
             val starPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = starColor
                 style = Paint.Style.FILL
             }
 
-            for (i in 0 until 280) {
-                val inBand = rng.nextFloat() < 0.58f
-                val x = if (inBand) {
-                    val spread = (rng.nextGaussian() * 0.11).toFloat()
-                    (width * (0.44f + spread)).coerceIn(4f, width - 4f)
-                } else {
-                    rng.nextFloat() * width
-                }
+            for (i in 0 until 460) {
+                val x = rng.nextFloat() * width
                 val y = rng.nextFloat() * height
-                val radius = if (rng.nextFloat() < 0.15f) {
-                    1.6f + rng.nextFloat() * 1.1f
-                } else {
-                    0.6f + rng.nextFloat() * 0.9f
+
+                // Не рисуем звёзды поверх самого центра горизонта событий
+                val distMain = Math.hypot((x - width * 0.43f).toDouble(), (y - height * 0.30f).toDouble())
+                val distSecond = Math.hypot((x - width * 0.16f).toDouble(), (y - height * 0.78f).toDouble())
+                if (distMain < 14.5 || distSecond < 9.0) continue
+
+                val sizeRoll = rng.nextFloat()
+                val radius = when {
+                    sizeRoll < 0.08f -> 1.8f + rng.nextFloat() * 1.1f
+                    sizeRoll < 0.32f -> 1.1f + rng.nextFloat() * 0.7f
+                    else -> 0.55f + rng.nextFloat() * 0.55f
                 }
-                starPaint.alpha = if (inBand) 140 + rng.nextInt(115) else 100 + rng.nextInt(145)
+                starPaint.alpha = 110 + rng.nextInt(145)
                 canvas.drawCircle(x, y, radius, starPaint)
             }
 
