@@ -1,10 +1,13 @@
 package ru.school14.monoedu
 
+import android.app.AlarmManager
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.widget.RemoteViews
 import java.util.Calendar
 
@@ -18,100 +21,216 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
         for (appWidgetId in appWidgetIds) {
             updateAppWidget(context, appWidgetManager, appWidgetId)
         }
+        scheduleNextBellTick(context)
+    }
+
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        val action = intent.action
+        if (action == ACTION_BELL_TICK ||
+            action == Intent.ACTION_BOOT_COMPLETED ||
+            action == Intent.ACTION_TIME_SET
+        ) {
+            val mgr = AppWidgetManager.getInstance(context)
+            val ids = mgr.getAppWidgetIds(ComponentName(context, ScheduleWidgetProvider::class.java))
+            for (id in ids) {
+                updateAppWidget(context, mgr, id)
+            }
+            scheduleNextBellTick(context)
+        }
     }
 
     companion object {
+        const val ACTION_BELL_TICK = "ru.school14.monoedu.ACTION_BELL_TICK"
+
+        fun scheduleNextBellTick(context: Context) {
+            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            val now = Calendar.getInstance()
+            val nowMin = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
+            val day = now.get(Calendar.DAY_OF_WEEK)
+
+            val lessons = ScheduleRepository.getLessonsForDay(day)
+            val checkpoints = mutableListOf<Int>()
+            for (l in lessons) {
+                checkpoints.add(l.startMin)
+                checkpoints.add(l.endMin)
+            }
+            checkpoints.sort()
+
+            val nextMin = checkpoints.firstOrNull { it > nowMin }
+            val targetCal = Calendar.getInstance().apply {
+                set(Calendar.SECOND, 1)
+                set(Calendar.MILLISECOND, 0)
+                if (nextMin != null) {
+                    set(Calendar.HOUR_OF_DAY, nextMin / 60)
+                    set(Calendar.MINUTE, nextMin % 60)
+                } else {
+                    add(Calendar.DAY_OF_YEAR, 1)
+                    set(Calendar.HOUR_OF_DAY, 7)
+                    set(Calendar.MINUTE, 45)
+                }
+            }
+
+            val intent = Intent(context, ScheduleWidgetProvider::class.java).apply {
+                action = ACTION_BELL_TICK
+            }
+            val pi = PendingIntent.getBroadcast(
+                context,
+                9001,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarmManager.canScheduleExactAlarms()) {
+                    alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, targetCal.timeInMillis, pi)
+                } else {
+                    alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, targetCal.timeInMillis, pi)
+                }
+            } catch (_: Exception) {
+                alarmManager.set(AlarmManager.RTC_WAKEUP, targetCal.timeInMillis, pi)
+            }
+        }
+
         fun updateAppWidget(
             context: Context,
             appWidgetManager: AppWidgetManager,
             appWidgetId: Int
         ) {
             val views = RemoteViews(context.packageName, R.layout.widget_schedule)
+            var launchEffect = "none"
 
             try {
                 val cal = Calendar.getInstance()
-                var targetDay = cal.get(Calendar.DAY_OF_WEEK)
+                val today = cal.get(Calendar.DAY_OF_WEEK)
                 val nowMin = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
+                val todayLessons = ScheduleRepository.getLessonsForDay(today)
 
-                var lessons = ScheduleRepository.getLessonsForDay(targetDay)
-                var activeIdx = 0
-                var headerLabel = "СЛЕДУЮЩИЙ УРОК"
-                var dayLabel = ScheduleRepository.dayGenitive(targetDay)
+                if (todayLessons.isNotEmpty() && nowMin >= todayLessons.last().endMin) {
+                    // Конец учебного дня — режим конфетти
+                    launchEffect = "confetti"
+                    views.setInt(R.id.widget_root, "setBackgroundResource", R.drawable.widget_bg_confetti)
+                    views.setTextViewText(R.id.widget_header, "🎉 УРОКИ ОКОНЧЕНЫ")
+                    views.setTextViewText(R.id.widget_icon_badge, "🎉")
+                    views.setTextViewText(R.id.widget_status, "Конец учебного дня!")
+                    views.setTextViewText(R.id.widget_room, "7 А класс")
+                    views.setTextViewText(R.id.widget_timer, "Свободен!")
+                    views.setTextViewText(R.id.widget_subline, "Нажми для конфетти")
+                    views.setTextViewText(R.id.widget_dots, "● ● ● ● ● ● ●")
 
-                if (lessons.isEmpty() || nowMin >= lessons.last().endMin) {
-                    targetDay = nextSchoolDay(targetDay)
-                    lessons = ScheduleRepository.getLessonsForDay(targetDay)
-                    activeIdx = 0
-                    headerLabel = "СЛЕДУЮЩИЙ УРОК"
-                    dayLabel = ScheduleRepository.dayGenitive(targetDay)
-                } else {
-                    dayLabel = "Сегодня"
-                    val found = lessons.indexOfFirst { nowMin < it.endMin }
-                    activeIdx = if (found >= 0) found else 0
-                    val current = lessons[activeIdx]
-                    headerLabel = if (nowMin in current.startMin until current.endMin) {
-                        "СЕЙЧАС ИДЁТ"
-                    } else {
-                        "СЛЕДУЮЩИЙ УРОК"
-                    }
-                }
-
-                if (lessons.isNotEmpty()) {
-                    val mainLesson = lessons[activeIdx]
-                    val roomText = if (mainLesson.room.all { it.isDigit() || it == '/' }) {
-                        "каб. ${mainLesson.room}"
-                    } else {
-                        mainLesson.room
-                    }
-
-                    views.setTextViewText(R.id.widget_header, headerLabel)
-                    views.setTextViewText(
-                        R.id.widget_icon_badge,
-                        if (mainLesson.number == 0) "В" else mainLesson.number.toString()
-                    )
-                    views.setTextViewText(R.id.widget_status, mainLesson.subject)
-                    views.setTextViewText(R.id.widget_room, roomText)
-                    views.setTextViewText(R.id.widget_timer, mainLesson.timeRange())
-                    views.setTextViewText(R.id.widget_subline, dayLabel)
-
-                    val dots = lessons.indices.joinToString(" ") { idx ->
-                        if (idx == activeIdx) "●" else "○"
-                    }
-                    views.setTextViewText(R.id.widget_dots, dots)
-
+                    val clubs = ScheduleRepository.getClubsForDay(today)
                     val nextIds = listOf(
                         Pair(R.id.widget_next_1_title, R.id.widget_next_1_meta),
                         Pair(R.id.widget_next_2_title, R.id.widget_next_2_meta),
                         Pair(R.id.widget_next_3_title, R.id.widget_next_3_meta)
                     )
-
-                    for (offset in 1..3) {
-                        val (titleId, metaId) = nextIds[offset - 1]
-                        val nextLesson = lessons.getOrNull(activeIdx + offset)
-                        if (nextLesson != null) {
-                            val r = if (nextLesson.room.all { it.isDigit() || it == '/' }) {
-                                "каб. ${nextLesson.room}"
-                            } else {
-                                nextLesson.room
-                            }
-                            views.setTextViewText(titleId, nextLesson.subject)
-                            views.setTextViewText(metaId, "${nextLesson.startFormatted()} • $r")
+                    for (i in 0..2) {
+                        val (tId, mId) = nextIds[i]
+                        val club = clubs.getOrNull(i)
+                        if (club != null) {
+                            views.setTextViewText(tId, club.title)
+                            views.setTextViewText(mId, "${club.startFormatted()} • ${club.place}")
                         } else {
-                            views.setTextViewText(titleId, "—")
-                            views.setTextViewText(metaId, "Уроки окончены")
+                            views.setTextViewText(tId, if (i == 0) "Отдых" else "—")
+                            views.setTextViewText(mId, if (i == 0) "Все уроки сданы" else "")
+                        }
+                    }
+                } else {
+                    var targetDay = today
+                    var lessons = todayLessons
+                    var activeIdx = 0
+                    var headerLabel = "СЛЕДУЮЩИЙ УРОК"
+                    var dayLabel = ScheduleRepository.dayGenitive(targetDay)
+                    var isBreakNow = false
+
+                    if (lessons.isEmpty()) {
+                        targetDay = nextSchoolDay(today)
+                        lessons = ScheduleRepository.getLessonsForDay(targetDay)
+                        dayLabel = ScheduleRepository.dayGenitive(targetDay)
+                    } else {
+                        dayLabel = "Сегодня"
+                        val found = lessons.indexOfFirst { nowMin < it.endMin }
+                        activeIdx = if (found >= 0) found else 0
+                        val current = lessons[activeIdx]
+                        if (nowMin in current.startMin until current.endMin) {
+                            headerLabel = "СЕЙЧАС ИДЁТ"
+                            views.setInt(R.id.widget_root, "setBackgroundResource", R.drawable.widget_bg_dark)
+                        } else if (activeIdx > 0 && nowMin >= lessons[activeIdx - 1].endMin) {
+                            // Идёт перемена!
+                            isBreakNow = true
+                            launchEffect = "bell"
+                            headerLabel = "🔔 ЗВОНОК • ПЕРЕМЕНА"
+                            views.setInt(R.id.widget_root, "setBackgroundResource", R.drawable.widget_bg_bell)
+                        } else {
+                            headerLabel = "СЛЕДУЮЩИЙ УРОК"
+                            views.setInt(R.id.widget_root, "setBackgroundResource", R.drawable.widget_bg_dark)
+                        }
+                    }
+
+                    if (lessons.isNotEmpty()) {
+                        val mainLesson = lessons[activeIdx]
+                        val roomText = if (mainLesson.room.all { it.isDigit() || it == '/' }) {
+                            "каб. ${mainLesson.room}"
+                        } else {
+                            mainLesson.room
+                        }
+
+                        views.setTextViewText(R.id.widget_header, headerLabel)
+                        views.setTextViewText(
+                            R.id.widget_icon_badge,
+                            if (isBreakNow) "🔔" else if (mainLesson.number == 0) "В" else mainLesson.number.toString()
+                        )
+                        views.setTextViewText(R.id.widget_status, mainLesson.subject)
+                        views.setTextViewText(R.id.widget_room, roomText)
+                        views.setTextViewText(
+                            R.id.widget_timer,
+                            if (isBreakNow) "До ${mainLesson.startFormatted()}" else mainLesson.timeRange()
+                        )
+                        views.setTextViewText(
+                            R.id.widget_subline,
+                            if (isBreakNow) "Перемена (${mainLesson.startMin - nowMin} мин)" else dayLabel
+                        )
+
+                        val dots = lessons.indices.joinToString(" ") { idx ->
+                            if (idx == activeIdx) "●" else "○"
+                        }
+                        views.setTextViewText(R.id.widget_dots, dots)
+
+                        val nextIds = listOf(
+                            Pair(R.id.widget_next_1_title, R.id.widget_next_1_meta),
+                            Pair(R.id.widget_next_2_title, R.id.widget_next_2_meta),
+                            Pair(R.id.widget_next_3_title, R.id.widget_next_3_meta)
+                        )
+
+                        for (offset in 1..3) {
+                            val (titleId, metaId) = nextIds[offset - 1]
+                            val nextLesson = lessons.getOrNull(activeIdx + offset)
+                            if (nextLesson != null) {
+                                val r = if (nextLesson.room.all { it.isDigit() || it == '/' }) {
+                                    "каб. ${nextLesson.room}"
+                                } else {
+                                    nextLesson.room
+                                }
+                                views.setTextViewText(titleId, nextLesson.subject)
+                                views.setTextViewText(metaId, "${nextLesson.startFormatted()} • $r")
+                            } else {
+                                views.setTextViewText(titleId, "—")
+                                views.setTextViewText(metaId, "Уроки окончены")
+                            }
                         }
                     }
                 }
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 views.setTextViewText(R.id.widget_header, "ШКОЛА №14")
                 views.setTextViewText(R.id.widget_status, "Открой приложение")
-                views.setTextViewText(R.id.widget_timer, "7 А класс")
             }
 
-            val intent = Intent(context, MainActivity::class.java)
+            val intent = Intent(context, MainActivity::class.java).apply {
+                putExtra("effect", launchEffect)
+            }
             val pendingIntent = PendingIntent.getActivity(
                 context,
-                0,
+                101,
                 intent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
