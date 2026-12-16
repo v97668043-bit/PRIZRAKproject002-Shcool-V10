@@ -355,8 +355,8 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                         startLiveCountdown(views, remainMs, "Осталось: %s")
                         views.setTextViewText(R.id.widget_subline, "${activeSlot.title} • ${activeSlot.timeText}")
                     } else if (afterTraining) {
-                        stopChronometer(views, "кроки в 8:00")
-                        views.setTextViewText(R.id.widget_subline, "кроки в 8:00")
+                        stopChronometer(views, "Уроки начало в 8:00")
+                        views.setTextViewText(R.id.widget_subline, "Уроки начало в 8:00")
                     } else {
                         val daysAhead = if (today == Calendar.FRIDAY) 3 else 1
                         val nextDay = nextSchoolDay(today)
@@ -370,7 +370,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                         )
                     }
 
-                    views.setTextViewText(R.id.widget_dots, if (afterTraining) "кроки в 8:00" else "ᗧ • • • •")
+                    views.setTextViewText(R.id.widget_dots, if (afterTraining) "Уроки начало в 8:00" else "ᗧ • • • •")
                 } else {
                     views.setViewVisibility(R.id.widget_right_panel, View.VISIBLE)
                     views.setViewVisibility(R.id.widget_icon_badge, View.VISIBLE)
@@ -443,7 +443,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                         }
                         views.setTextViewText(
                             R.id.widget_dots,
-                            if (afterTraining) "$dots • кроки в 8:00" else dots
+                            if (afterTraining) "$dots • Уроки начало в 8:00" else dots
                         )
 
                         val nextIds = listOf(
@@ -472,14 +472,14 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                                     views.setTextViewText(
                                         metaId,
                                         if (afterTraining && firstSlot.title.contains("трениров", ignoreCase = true)) {
-                                            "кроки в 8:00"
+                                            "Уроки начало в 8:00"
                                         } else {
                                             "${firstSlot.timeText} • ${firstSlot.place}"
                                         }
                                     )
                                 } else if (!shownEndBanner) {
                                     shownEndBanner = true
-                                    views.setTextViewText(titleId, if (afterTraining) "кроки в 8:00" else "—")
+                                    views.setTextViewText(titleId, if (afterTraining) "Уроки начало в 8:00" else "—")
                                     views.setTextViewText(metaId, if (afterTraining) "После тренировки" else "Уроки окончены")
                                 } else {
                                     views.setTextViewText(titleId, "")
