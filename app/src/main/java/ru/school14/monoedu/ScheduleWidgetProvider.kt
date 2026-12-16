@@ -187,10 +187,6 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             views.setChronometer(R.id.widget_timer, SystemClock.elapsedRealtime(), text, false)
         }
 
-        /**
-         * Рисует космический фон с Млечным Путем и россыпью звёзд как на референсе,
-         * автоматически меняя цветовую палитру под выбранную тему ("dark", "light", "sky").
-         */
         private fun buildCosmicBackgroundBitmap(width: Int, height: Int, theme: String): Bitmap {
             val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bitmap)
@@ -207,44 +203,46 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
 
             val (topColor, midColor, bottomColor, nebulaCore, starColor) = when (theme) {
                 "light" -> arrayOf(
-                    Color.parseColor("#DBEAFE"),
-                    Color.parseColor("#EFF6FF"),
+                    // Светлая тема: белое небо и чёрные звёзды
+                    Color.parseColor("#FFFFFF"),
                     Color.parseColor("#F8FAFC"),
-                    Color.parseColor("#6693C5FD"),
-                    Color.parseColor("#0284C7")
+                    Color.parseColor("#F1F5F9"),
+                    Color.parseColor("#22111111"),
+                    Color.parseColor("#111111")
                 )
-                "dark" -> arrayOf(
-                    Color.parseColor("#02040A"),
-                    Color.parseColor("#091124"),
-                    Color.parseColor("#0F1D3A"),
-                    Color.parseColor("#5538BDF8"),
+                "sky" -> arrayOf(
+                    // Голубо-белая тема: голубое небо и белые звёзды
+                    Color.parseColor("#0369A1"),
+                    Color.parseColor("#0284C7"),
+                    Color.parseColor("#38BDF8"),
+                    Color.parseColor("#77FFFFFF"),
                     Color.parseColor("#FFFFFF")
                 )
                 else -> arrayOf(
-                    // Тема "sky" — глубокий синий космос и Млечный Путь как на фото-референсе
-                    Color.parseColor("#03132B"),
-                    Color.parseColor("#0A346B"),
-                    Color.parseColor("#1D63B8"),
-                    Color.parseColor("#88BAE6FD"),
+                    // Тёмная тема ("dark"): чёрное небо и белые звёзды
+                    Color.parseColor("#050505"),
+                    Color.parseColor("#0A0A0A"),
+                    Color.parseColor("#121212"),
+                    Color.parseColor("#33FFFFFF"),
                     Color.parseColor("#FFFFFF")
                 )
             }
 
-            // 1. Базовый космический градиент неба
+            // 1. Фон неба
             val skyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 shader = LinearGradient(
                     0f,
                     0f,
-                    width * 0.15f,
+                    width * 0.12f,
                     height.toFloat(),
                     intArrayOf(topColor, midColor, bottomColor),
-                    floatArrayOf(0f, 0.55f, 1f),
+                    floatArrayOf(0f, 0.5f, 1f),
                     Shader.TileMode.CLAMP
                 )
             }
             canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), skyPaint)
 
-            // 2. Свечение Млечного Пути (вертикально-диагональная полоса туманности)
+            // 2. Полоса Млечного Пути с референса
             val nebulaPaint = Paint(Paint.ANTI_ALIAS_FLAG)
             val bandSteps = 9
             for (i in 0..bandSteps) {
@@ -263,15 +261,15 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 canvas.drawCircle(cx, cy, radius, nebulaPaint)
             }
 
-            // 3. Россыпь мелких и ярких звёзд с повышенной плотностью вдоль Млечного Пути
+            // 3. Россыпь звёзд вдоль Млечного Пути и по всему небу
             val rng = Random(14072026L)
             val starPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = starColor
                 style = Paint.Style.FILL
             }
 
-            for (i in 0 until 260) {
-                val inBand = rng.nextFloat() < 0.55f
+            for (i in 0 until 280) {
+                val inBand = rng.nextFloat() < 0.58f
                 val x = if (inBand) {
                     val spread = (rng.nextGaussian() * 0.11).toFloat()
                     (width * (0.44f + spread)).coerceIn(4f, width - 4f)
@@ -279,12 +277,12 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     rng.nextFloat() * width
                 }
                 val y = rng.nextFloat() * height
-                val radius = if (rng.nextFloat() < 0.14f) {
+                val radius = if (rng.nextFloat() < 0.15f) {
                     1.6f + rng.nextFloat() * 1.1f
                 } else {
                     0.6f + rng.nextFloat() * 0.9f
                 }
-                starPaint.alpha = if (inBand) 130 + rng.nextInt(125) else 90 + rng.nextInt(140)
+                starPaint.alpha = if (inBand) 140 + rng.nextInt(115) else 100 + rng.nextInt(145)
                 canvas.drawCircle(x, y, radius, starPaint)
             }
 
@@ -293,29 +291,29 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
 
         private fun applyThemeStyle(context: Context, views: RemoteViews) {
             val prefs = context.getSharedPreferences("mono_edu_prefs", Context.MODE_PRIVATE)
-            val theme = prefs.getString("app_theme", "sky") ?: "sky"
+            val theme = prefs.getString("app_theme", "dark") ?: "dark"
 
             val (bgRes, badgeRes, timerColor, primaryTextColor, secondaryTextColor) = when (theme) {
                 "light" -> listOf(
                     R.drawable.widget_bg_light,
                     R.drawable.badge_bg_light,
                     Color.parseColor("#0284C7"),
-                    Color.parseColor("#0F172A"),
-                    Color.parseColor("#334155")
+                    Color.parseColor("#111111"),
+                    Color.parseColor("#3F3F46")
                 )
-                "dark" -> listOf(
+                "sky" -> listOf(
+                    R.drawable.widget_bg_sky,
+                    R.drawable.badge_bg_sky,
+                    Color.parseColor("#E0F2FE"),
+                    Color.parseColor("#FFFFFF"),
+                    Color.parseColor("#F0F9FF")
+                )
+                else -> listOf(
                     R.drawable.widget_bg_dark,
                     R.drawable.badge_bg_dark,
                     Color.parseColor("#38BDF8"),
                     Color.parseColor("#FFFFFF"),
-                    Color.parseColor("#CBD5E1")
-                )
-                else -> listOf(
-                    R.drawable.widget_bg_sky,
-                    R.drawable.badge_bg_sky,
-                    Color.parseColor("#38BDF8"),
-                    Color.parseColor("#FFFFFF"),
-                    Color.parseColor("#E0F2FE")
+                    Color.parseColor("#D4D4D8")
                 )
             }
 
