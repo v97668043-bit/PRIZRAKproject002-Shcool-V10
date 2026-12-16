@@ -8,6 +8,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.SystemClock
 import android.widget.RemoteViews
 import java.util.Calendar
 
@@ -92,6 +93,17 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             }
         }
 
+        private fun millisUntilMinuteOfDay(targetMin: Int): Long {
+            val now = Calendar.getInstance()
+            val target = Calendar.getInstance().apply {
+                set(Calendar.HOUR_OF_DAY, targetMin / 60)
+                set(Calendar.MINUTE, targetMin % 60)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }
+            return (target.timeInMillis - now.timeInMillis).coerceAtLeast(0L)
+        }
+
         fun updateAppWidget(
             context: Context,
             appWidgetManager: AppWidgetManager,
@@ -107,14 +119,13 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 val todayLessons = ScheduleRepository.getLessonsForDay(today)
 
                 if (todayLessons.isNotEmpty() && nowMin >= todayLessons.last().endMin) {
-                    // Конец учебного дня — режим конфетти
                     launchEffect = "confetti"
                     views.setInt(R.id.widget_root, "setBackgroundResource", R.drawable.widget_bg_confetti)
                     views.setTextViewText(R.id.widget_header, "🎉 УРОКИ ОКОНЧЕНЫ")
                     views.setTextViewText(R.id.widget_icon_badge, "🎉")
                     views.setTextViewText(R.id.widget_status, "Конец учебного дня!")
                     views.setTextViewText(R.id.widget_room, "7 А класс")
-                    views.setTextViewText(R.id.widget_timer, "Свободен!")
+                    views.setChronometer(R.id.widget_timer, SystemClock.elapsedRealtime(), "Свободен!", false)
                     views.setTextViewText(R.id.widget_subline, "Нажми для конфетти")
                     views.setTextViewText(R.id.widget_dots, "● ● ● ● ● ● ●")
 
@@ -142,27 +153,30 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     var headerLabel = "СЛЕДУЮЩИЙ УРОК"
                     var dayLabel = ScheduleRepository.dayGenitive(targetDay)
                     var isBreakNow = false
+                    var isLessonNow = false
 
                     if (lessons.isEmpty()) {
                         targetDay = nextSchoolDay(today)
                         lessons = ScheduleRepository.getLessonsForDay(targetDay)
                         dayLabel = ScheduleRepository.dayGenitive(targetDay)
                     } else {
-                        dayLabel = "Сегодня"
                         val found = lessons.indexOfFirst { nowMin < it.endMin }
                         activeIdx = if (found >= 0) found else 0
                         val current = lessons[activeIdx]
                         if (nowMin in current.startMin until current.endMin) {
+                            isLessonNow = true
                             headerLabel = "СЕЙЧАС ИДЁТ"
+                            dayLabel = current.timeRange()
                             views.setInt(R.id.widget_root, "setBackgroundResource", R.drawable.widget_bg_dark)
                         } else if (activeIdx > 0 && nowMin >= lessons[activeIdx - 1].endMin) {
-                            // Идёт перемена!
                             isBreakNow = true
                             launchEffect = "bell"
                             headerLabel = "🔔 ЗВОНОК • ПЕРЕМЕНА"
+                            dayLabel = "След. в ${current.startFormatted()}"
                             views.setInt(R.id.widget_root, "setBackgroundResource", R.drawable.widget_bg_bell)
                         } else {
                             headerLabel = "СЛЕДУЮЩИЙ УРОК"
+                            dayLabel = "Сегодня • ${current.timeRange()}"
                             views.setInt(R.id.widget_root, "setBackgroundResource", R.drawable.widget_bg_dark)
                         }
                     }
@@ -182,14 +196,22 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                         )
                         views.setTextViewText(R.id.widget_status, mainLesson.subject)
                         views.setTextViewText(R.id.widget_room, roomText)
-                        views.setTextViewText(
-                            R.id.widget_timer,
-                            if (isBreakNow) "До ${mainLesson.startFormatted()}" else mainLesson.timeRange()
-                        )
-                        views.setTextViewText(
-                            R.id.widget_subline,
-                            if (isBreakNow) "Перемена (${mainLesson.startMin - nowMin} мин)" else dayLabel
-                        )
+                        views.setTextViewText(R.id.widget_subline, dayLabel)
+
+                        if (todayLessons.isNotEmpty()) {
+                            val targetMin = if (isLessonNow) mainLesson.endMin else mainLesson.startMin
+                            val remainMs = millisUntilMinuteOfDay(targetMin)
+                            val baseElapsed = SystemClock.elapsedRealtime() + remainMs
+                            val prefix = if (isLessonNow) "До звонка: %s" else "До урока: %s"
+                            views.setChronometer(R.id.widget_timer, baseElapsed, prefix, true)
+                        } else {
+                            views.setChronometer(
+                                R.id.widget_timer,
+                                SystemClock.elapsedRealtime(),
+                                mainLesson.timeRange(),
+                                false
+                            )
+                        }
 
                         val dots = lessons.indices.joinToString(" ") { idx ->
                             if (idx == activeIdx) "●" else "○"
