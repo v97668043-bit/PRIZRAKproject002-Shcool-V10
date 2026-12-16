@@ -56,15 +56,6 @@
       transition: background 0.2s ease, color 0.2s ease;
     }
 
-    #confettiCanvas {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 999;
-    }
-
     @keyframes ringBell {
       0% { transform: rotate(0deg) scale(1); }
       10% { transform: rotate(22deg) scale(1.15); }
@@ -83,17 +74,15 @@
       100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); }
     }
 
-    @keyframes pacmanRun {
-      0% { transform: translateX(0); }
-      50% { transform: translateX(18px); }
-      100% { transform: translateX(0); }
+    @keyframes growMaze {
+      0% { opacity: 0; transform: scale(0.45); }
+      100% { opacity: 1; transform: scale(1); }
     }
 
-    .pacman-runner {
-      display: inline-block;
-      color: var(--accent);
-      font-weight: 900;
-      animation: pacmanRun 1.1s ease-in-out infinite;
+    @keyframes pacmanPatrol {
+      0% { left: 4px; }
+      50% { left: calc(100% - 24px); }
+      100% { left: 4px; }
     }
 
     .bell-anim {
@@ -104,6 +93,68 @@
 
     .hero.break-mode {
       animation: pulseRing 1.6s infinite;
+    }
+
+    .after-maze-box {
+      display: none;
+      position: relative;
+      height: 54px;
+      margin-bottom: 12px;
+      border: 2px solid var(--accent);
+      border-radius: 12px;
+      background:
+        linear-gradient(var(--accent), var(--accent)) 26% 0 / 3px 22px no-repeat,
+        linear-gradient(var(--accent), var(--accent)) 56% 100% / 3px 22px no-repeat,
+        linear-gradient(var(--accent), var(--accent)) 80% 0 / 3px 20px no-repeat,
+        var(--surface-alt);
+      overflow: hidden;
+      animation: growMaze 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    body.after-school-mode .after-maze-box {
+      display: block;
+    }
+
+    body.after-school-mode #dayEndBar,
+    body.after-school-mode #heroRight,
+    body.after-school-mode #daysTabs,
+    body.after-school-mode #scheduleContainer,
+    body.after-school-mode #heroRoom {
+      display: none;
+    }
+
+    body.after-school-mode #heroCard {
+      grid-template-columns: 1fr;
+      text-align: center;
+      padding: 20px 16px;
+      border-color: var(--accent);
+    }
+
+    body.after-school-mode #heroTag {
+      margin: 0 auto 10px;
+    }
+
+    body.after-school-mode #heroTime {
+      font-size: 24px;
+      margin-top: 6px;
+      color: var(--accent);
+    }
+
+    body.after-school-mode #heroTimer {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      margin-top: 8px;
+    }
+
+    .pacman-sprite {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--accent);
+      font-size: 18px;
+      font-weight: 900;
+      animation: pacmanPatrol 3.2s linear infinite;
     }
 
     .topbar {
@@ -368,8 +419,6 @@
 </head>
 <body>
 
-  <canvas id="confettiCanvas"></canvas>
-
   <div class="topbar">
     <div>
       <div class="brand">ШКОЛА</div>
@@ -387,6 +436,10 @@
       <span class="day-end-val" id="dayEndVal">--:--</span>
     </div>
 
+    <div class="after-maze-box" id="afterMazeBox">
+      <span class="pacman-sprite">ᗧ</span>
+    </div>
+
     <div class="hero" id="heroCard">
       <div>
         <div class="hero-tag" id="heroTag">СЛЕДУЮЩИЙ УРОК</div>
@@ -395,7 +448,7 @@
         <div class="hero-time" id="heroTime">8:30 – 9:10</div>
         <div class="hero-timer" id="heroTimer">Загрузка...</div>
       </div>
-      <div class="hero-right">
+      <div class="hero-right" id="heroRight">
         <div class="next-label">ДАЛЬШЕ</div>
         <div id="heroNextList"></div>
       </div>
@@ -427,7 +480,7 @@
       <button class="assistant-q" onclick="askAssistant('now')">Какой сейчас урок и сколько до звонка?</button>
       <button class="assistant-q" onclick="askAssistant('clubs')">Какие кружки сегодня и во сколько?</button>
       <button class="assistant-q" onclick="askAssistant('bells')">Напомни расписание перемен</button>
-      <button class="assistant-q" onclick="playBellSound(); launchConfetti();">Проверить анимацию звонка и конфетти</button>
+      <button class="assistant-q" onclick="playBellSound()">Проверить звук звонка</button>
       <div class="assistant-ans" id="assistantReply">Выбери вопрос выше — Помощник подскажет по расписанию 7 А класса.</div>
     </div>
 
@@ -484,69 +537,6 @@
           osc.stop(ctx.currentTime + i * 0.14 + 0.68);
         });
       } catch (e) {}
-    }
-
-    let confettiActive = false;
-    function launchConfetti() {
-      if (confettiActive) return;
-      confettiActive = true;
-      const canvas = document.getElementById("confettiCanvas");
-      const ctx = canvas.getContext("2d");
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-
-      const colors = ["#ffffff", "#38bdf8", "#0284c7", "#fbbf24", "#bae6fd", "#f472b6"];
-      const particles = [];
-
-      function spawnWave(yOffset, count) {
-        for (let i = 0; i < count; i++) {
-          particles.push({
-            x: Math.random() * canvas.width,
-            y: yOffset - Math.random() * 180,
-            w: 6 + Math.random() * 7,
-            h: 4 + Math.random() * 7,
-            vx: -2.4 + Math.random() * 4.8,
-            vy: 2.2 + Math.random() * 3.8,
-            rot: Math.random() * 360,
-            vrot: -8 + Math.random() * 16,
-            isCircle: Math.random() > 0.72,
-            color: colors[Math.floor(Math.random() * colors.length)]
-          });
-        }
-      }
-
-      spawnWave(0, 85);
-      setTimeout(() => spawnWave(0, 65), 650);
-
-      let frames = 0;
-      function draw() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        particles.forEach(p => {
-          p.x += p.vx + Math.sin(frames * 0.05 + p.rot) * 0.4;
-          p.y += p.vy;
-          p.rot += p.vrot;
-          ctx.save();
-          ctx.translate(p.x, p.y);
-          ctx.rotate((p.rot * Math.PI) / 180);
-          ctx.fillStyle = p.color;
-          if (p.isCircle) {
-            ctx.beginPath();
-            ctx.arc(0, 0, p.w * 0.45, 0, Math.PI * 2);
-            ctx.fill();
-          } else {
-            ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
-          }
-          ctx.restore();
-        });
-        frames++;
-        if (frames < 260) {
-          requestAnimationFrame(draw);
-        } else {
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
-          confettiActive = false;
-        }
-      }
-      requestAnimationFrame(draw);
     }
 
     const BELLS = {
@@ -612,20 +602,20 @@
 
     const CLUBS = {
       1: [
-        { title: "Английский", time: "16:00–17:00", start: "16:00", remind: "15:00", place: "Курсы" },
-        { title: "Тренировка", time: "18:00–20:00", start: "18:00", remind: "17:00", place: "Секция" }
+        { title: "Английский", time: "16:00–17:00", start: "16:00", end: "17:00", remind: "15:00", place: "Курсы" },
+        { title: "Тренировка", time: "18:00–20:00", start: "18:00", end: "20:00", remind: "17:00", place: "Секция" }
       ],
       2: [
-        { title: "Картинг", time: "19:30", start: "19:30", remind: "18:30", place: "Картодром" }
+        { title: "Картинг", time: "19:30", start: "19:30", end: "20:30", remind: "18:30", place: "Картодром" }
       ],
       3: [
-        { title: "Тренировка", time: "18:00–19:30", start: "18:00", remind: "17:00", place: "Секция" }
+        { title: "Тренировка", time: "18:00–19:30", start: "18:00", end: "19:30", remind: "17:00", place: "Секция" }
       ],
       4: [
-        { title: "Английский", time: "16:00", start: "16:00", remind: "15:00", place: "Курсы" }
+        { title: "Английский", time: "16:00", start: "16:00", end: "17:00", remind: "15:00", place: "Курсы" }
       ],
       5: [
-        { title: "Тренировка", time: "18:00–20:00", start: "18:00", remind: "17:00", place: "Секция" }
+        { title: "Тренировка", time: "18:00–20:00", start: "18:00", end: "20:00", remind: "17:00", place: "Секция" }
       ]
     };
 
@@ -683,7 +673,7 @@
 
       if (nowSec >= endSec) {
         labelEl.textContent = `Учебный день окончен (в ${endTimeStr})`;
-        valEl.textContent = "ᗧ Свободен";
+        valEl.textContent = "ᗧ Лабиринт";
       } else {
         labelEl.textContent = `Конец учебного дня в ${endTimeStr}`;
         valEl.textContent = `через ${fmtLongDur(endSec - nowSec)}`;
@@ -708,39 +698,42 @@
       let tagHtml = "СЛЕДУЮЩИЙ УРОК";
       let timerText = "В понедельник";
       let phase = "idle";
-      let customMain = null;
+      let isAfterSchool = false;
 
       if (jsDay >= 1 && jsDay <= 5) {
         const lastBell = BELLS[list[list.length - 1].num];
         if (nowSec >= toSec(lastBell.end)) {
-          phase = "end_of_day";
+          isAfterSchool = true;
+          document.body.classList.add("after-school-mode");
+
           const todayClubs = CLUBS[jsDay] || [];
           const nextClub = todayClubs.find(c => nowSec < toSec(c.start));
-          const activeClub = todayClubs.find(c => {
-            const parts = c.time.split("–");
-            return parts.length === 2 && nowSec >= toSec(parts[0]) && nowSec < toSec(parts[1]);
-          });
-          const shownClub = nextClub || activeClub || todayClubs[0];
+          const activeClub = todayClubs.find(c => nowSec >= toSec(c.start) && nowSec < toSec(c.end));
 
-          tagHtml = `<span class="pacman-runner">ᗧ • • •</span>`;
-          if (shownClub) {
-            customMain = {
-              subject: shownClub.time,
-              room: shownClub.place,
-              timeRange: nextClub
-                ? `До начала: ${fmtLongDur(toSec(nextClub.start) - nowSec)}`
-                : shownClub.time
-            };
-            timerText = `${shownClub.title} • ${shownClub.time}`;
+          if (nextClub) {
+            const leftSec = toSec(nextClub.start) - nowSec;
+            phase = "after_upcoming_" + nextClub.start;
+            tagHtml = "ДОП. КРУЖОК";
+            document.getElementById("heroTitle").textContent = `До кружка: ${fmtLongDur(leftSec)}`;
+            document.getElementById("heroTime").textContent = nextClub.title;
+            document.getElementById("heroTimer").textContent = `${nextClub.title} • ${nextClub.time}`;
+          } else if (activeClub) {
+            const leftSec = toSec(activeClub.end) - nowSec;
+            phase = "after_active_" + activeClub.start;
+            tagHtml = "ИДЁТ КРУЖОК";
+            document.getElementById("heroTitle").textContent = `Осталось: ${fmtLongDur(leftSec)}`;
+            document.getElementById("heroTime").textContent = activeClub.title;
+            document.getElementById("heroTimer").textContent = `${activeClub.title} • ${activeClub.time}`;
           } else {
-            customMain = {
-              subject: "Свободно",
-              room: "7 А класс",
-              timeRange: "Уроков нет"
-            };
-            timerText = "Кружков сегодня нет";
+            phase = "after_done";
+            tagHtml = "ДЕНЬ ЗАВЕРШЁН";
+            const lastClub = todayClubs[todayClubs.length - 1];
+            document.getElementById("heroTitle").textContent = "00:00";
+            document.getElementById("heroTime").textContent = lastClub ? lastClub.title : "Свободно";
+            document.getElementById("heroTimer").textContent = lastClub ? `${lastClub.title} • ${lastClub.time}` : "Доп. кружков нет";
           }
         } else {
+          document.body.classList.remove("after-school-mode");
           const idx = list.findIndex(item => nowSec < toSec(BELLS[item.num].end));
           activeIdx = idx >= 0 ? idx : 0;
           const b = BELLS[list[activeIdx].num];
@@ -758,6 +751,8 @@
             timerText = `До урока: ${fmtDur(toSec(b.start) - nowSec)}`;
           }
         }
+      } else {
+        document.body.classList.remove("after-school-mode");
       }
 
       heroCard.classList.toggle("break-mode", phase.startsWith("break_"));
@@ -765,8 +760,6 @@
       if (lastPhase !== phase) {
         if (phase.startsWith("break_")) {
           playBellSound();
-        } else if (phase === "end_of_day") {
-          launchConfetti();
         }
         if (lastPhase !== "" && window.AndroidBridge && window.AndroidBridge.refreshWidget) {
           window.AndroidBridge.refreshWidget();
@@ -775,23 +768,7 @@
       }
 
       heroTag.innerHTML = tagHtml;
-
-      if (customMain) {
-        document.getElementById("heroTitle").textContent = customMain.subject;
-        document.getElementById("heroRoom").textContent = customMain.room;
-        document.getElementById("heroTime").textContent = customMain.timeRange;
-        document.getElementById("heroTimer").textContent = timerText;
-
-        const todayClubs = (CLUBS[jsDay] || []).filter(c => nowSec < toSec(c.time));
-        const nextBox = document.getElementById("heroNextList");
-        nextBox.innerHTML = todayClubs.map(c => `
-          <div class="next-item">
-            <div class="next-subj">${c.title}</div>
-            <div class="next-meta">${c.time} • ${c.place}</div>
-          </div>
-        `).join("") || `<div class="next-meta">Отдых после уроков</div>`;
-        return;
-      }
+      if (isAfterSchool) return;
 
       const main = list[activeIdx];
       const mainBell = BELLS[main.num];
@@ -924,7 +901,6 @@
     const urlParams = new URLSearchParams(window.location.search);
     const initialEffect = urlParams.get("effect");
     if (initialEffect === "bell") setTimeout(playBellSound, 300);
-    if (initialEffect === "confetti") setTimeout(launchConfetti, 300);
 
     function tick() {
       updateHero();
