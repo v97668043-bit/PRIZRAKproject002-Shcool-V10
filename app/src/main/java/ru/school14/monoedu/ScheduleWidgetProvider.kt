@@ -51,11 +51,14 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val nowMin = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
             val day = now.get(Calendar.DAY_OF_WEEK)
 
-            val lessons = ScheduleRepository.getLessonsForDay(day)
             val checkpoints = mutableListOf<Int>()
-            for (l in lessons) {
+            for (l in ScheduleRepository.getLessonsForDay(day)) {
                 checkpoints.add(l.startMin)
                 checkpoints.add(l.endMin)
+            }
+            for (c in ScheduleRepository.getClubsForDay(day)) {
+                checkpoints.add(c.startMin)
+                checkpoints.add(c.startMin + 60)
             }
             checkpoints.sort()
 
@@ -103,6 +106,16 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 set(Calendar.MILLISECOND, 0)
             }
             return (target.timeInMillis - now.timeInMillis).coerceAtLeast(0L)
+        }
+
+        private fun clubGenitivePrefix(title: String): String {
+            val lower = title.lowercase()
+            return when {
+                lower.contains("трениров") -> "До тренировки: %s"
+                lower.contains("англий") -> "До английского: %s"
+                lower.contains("картинг") -> "До картинга: %s"
+                else -> "До секции: %s"
+            }
         }
 
         private fun applyWidgetTheme(views: RemoteViews, theme: String, isConfetti: Boolean, isBreak: Boolean) {
@@ -191,33 +204,84 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 val today = cal.get(Calendar.DAY_OF_WEEK)
                 val nowMin = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
                 val todayLessons = ScheduleRepository.getLessonsForDay(today)
+                val todayClubs = ScheduleRepository.getClubsForDay(today)
 
                 if (todayLessons.isNotEmpty() && nowMin >= todayLessons.last().endMin) {
                     launchEffect = "confetti"
                     applyWidgetTheme(views, currentTheme, isConfetti = true, isBreak = false)
+
+                    val upcomingClub = todayClubs.firstOrNull { nowMin < it.startMin }
+                    val activeClub = todayClubs.firstOrNull { nowMin in it.startMin until (it.startMin + 60) }
+
                     views.setTextViewText(R.id.widget_header, "🎉 УРОКИ ОКОНЧЕНЫ")
                     views.setTextViewText(R.id.widget_icon_badge, "🎉")
-                    views.setTextViewText(R.id.widget_status, "Конец учебного дня!")
-                    views.setTextViewText(R.id.widget_room, "7 А класс")
-                    views.setChronometer(R.id.widget_timer, SystemClock.elapsedRealtime(), "Свободен!", false)
-                    views.setTextViewText(R.id.widget_subline, "Нажми для конфетти")
-                    views.setTextViewText(R.id.widget_dots, "● ● ● ● ● ● ●")
 
-                    val clubs = ScheduleRepository.getClubsForDay(today)
+                    if (upcomingClub != null) {
+                        val remainMs = millisUntilMinuteOfDay(upcomingClub.startMin)
+                        val baseElapsed = SystemClock.elapsedRealtime() + remainMs
+                        views.setTextViewText(R.id.widget_status, upcomingClub.title)
+                        views.setTextViewText(R.id.widget_room, "${upcomingClub.place} • ${upcomingClub.startFormatted()}")
+                        views.setChronometer(
+                            R.id.widget_timer,
+                            baseElapsed,
+                            clubGenitivePrefix(upcomingClub.title),
+                            true
+                        )
+                        views.setTextViewText(R.id.widget_subline, "✨ Конфетти! Нажми для салюта")
+                    } else if (activeClub != null) {
+                        val remainMs = millisUntilMinuteOfDay(activeClub.startMin + 60)
+                        val baseElapsed = SystemClock.elapsedRealtime() + remainMs
+                        views.setTextViewText(R.id.widget_status, "Идёт: ${activeClub.title}")
+                        views.setTextViewText(R.id.widget_room, activeClub.place)
+                        views.setChronometer(R.id.widget_timer, baseElapsed, "До конца: %s", true)
+                        views.setTextViewText(R.id.widget_subline, "🎉 Уроки сданы!")
+                    } else {
+                        val nextDay = nextSchoolDay(today)
+                        val nextLessons = ScheduleRepository.getLessonsForDay(nextDay)
+                        val firstNext = nextLessons.firstOrNull()
+                        views.setTextViewText(R.id.widget_status, "Все дела на сегодня выполнены!")
+                        views.setTextViewText(R.id.widget_room, "7 А класс")
+                        views.setChronometer(R.id.widget_timer, SystemClock.elapsedRealtime(), "🎉 Отдых!", false)
+                        views.setTextViewText(
+                            R.id.widget_subline,
+                            if (firstNext != null) "${ScheduleRepository.dayGenitive(nextDay)} в ${firstNext.startFormatted()}" else "Нажми для конфетти"
+                        )
+                    }
+
+                    views.setTextViewText(R.id.widget_dots, "✨ ● ● ● ● ● ● ✨")
+
                     val nextIds = listOf(
                         Pair(R.id.widget_next_1_title, R.id.widget_next_1_meta),
                         Pair(R.id.widget_next_2_title, R.id.widget_next_2_meta),
                         Pair(R.id.widget_next_3_title, R.id.widget_next_3_meta)
                     )
-                    for (i in 0..2) {
-                        val (tId, mId) = nextIds[i]
-                        val club = clubs.getOrNull(i)
-                        if (club != null) {
-                            views.setTextViewText(tId, club.title)
-                            views.setTextViewText(mId, "${club.startFormatted()} • ${club.place}")
-                        } else {
-                            views.setTextViewText(tId, if (i == 0) "Отдых" else "—")
-                            views.setTextViewText(mId, if (i == 0) "Все уроки сданы" else "")
+                    val remainingClubs = todayClubs.filter { nowMin < it.startMin }
+                    if (remainingClubs.isNotEmpty()) {
+                        for (i in 0..2) {
+                            val (tId, mId) = nextIds[i]
+                            val club = remainingClubs.getOrNull(i)
+                            if (club != null) {
+                                views.setTextViewText(tId, club.title)
+                                views.setTextViewText(mId, "${club.startFormatted()} • ${club.place}")
+                            } else {
+                                views.setTextViewText(tId, "—")
+                                views.setTextViewText(mId, if (i == remainingClubs.size) "Свободное время" else "")
+                            }
+                        }
+                    } else {
+                        val nextDay = nextSchoolDay(today)
+                        val nextLessons = ScheduleRepository.getLessonsForDay(nextDay)
+                        for (i in 0..2) {
+                            val (tId, mId) = nextIds[i]
+                            val nl = nextLessons.getOrNull(i)
+                            if (nl != null) {
+                                val r = if (nl.room.all { it.isDigit() || it == '/' }) "каб. ${nl.room}" else nl.room
+                                views.setTextViewText(tId, nl.subject)
+                                views.setTextViewText(mId, "${nl.startFormatted()} • $r")
+                            } else {
+                                views.setTextViewText(tId, "—")
+                                views.setTextViewText(mId, "")
+                            }
                         }
                     }
                 } else {
@@ -297,6 +361,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                             Pair(R.id.widget_next_3_title, R.id.widget_next_3_meta)
                         )
 
+                        var shownEndBanner = false
                         for (offset in 1..3) {
                             val (titleId, metaId) = nextIds[offset - 1]
                             val nextLesson = lessons.getOrNull(activeIdx + offset)
@@ -309,8 +374,19 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                                 views.setTextViewText(titleId, nextLesson.subject)
                                 views.setTextViewText(metaId, "${nextLesson.startFormatted()} • $r")
                             } else {
-                                views.setTextViewText(titleId, "—")
-                                views.setTextViewText(metaId, "Уроки окончены")
+                                val firstClub = todayClubs.firstOrNull()
+                                if (!shownEndBanner && firstClub != null) {
+                                    shownEndBanner = true
+                                    views.setTextViewText(titleId, firstClub.title)
+                                    views.setTextViewText(metaId, "${firstClub.startFormatted()} • ${firstClub.place}")
+                                } else if (!shownEndBanner) {
+                                    shownEndBanner = true
+                                    views.setTextViewText(titleId, "—")
+                                    views.setTextViewText(metaId, "Уроки окончены")
+                                } else {
+                                    views.setTextViewText(titleId, "")
+                                    views.setTextViewText(metaId, "")
+                                }
                             }
                         }
                     }
