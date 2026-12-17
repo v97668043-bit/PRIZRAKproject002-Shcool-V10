@@ -397,7 +397,7 @@
       align-items: center; margin-bottom: 8px;
     }
     .editor-bell-row {
-      display: grid; grid-template-columns: 34px 1fr 1fr; gap: 8px;
+      display: grid; grid-template-columns: 34px 1fr 1fr 34px; gap: 6px;
       align-items: center; margin-bottom: 8px;
     }
     .editor-club-row {
@@ -549,6 +549,7 @@
     <div class="assistant-box">
       <div class="section-title" style="margin-top:0">Редактор звонков и перемен</div>
       <div id="editorBellsList"></div>
+      <button class="btn-sec" onclick="addBellRow()">+ Добавить звонок</button>
       <button class="btn-white" onclick="saveEditorBells()">Сохранить звонки</button>
     </div>
 
@@ -1142,11 +1143,13 @@
         </div>
       `).join("");
 
-      document.getElementById("editorBellsList").innerHTML = Object.keys(BELLS).map(k => `
+      const bellKeys = Object.keys(BELLS).sort((a, b) => Number(a) - Number(b));
+      document.getElementById("editorBellsList").innerHTML = bellKeys.map(k => `
         <div class="editor-bell-row">
           <div class="num" style="width:32px;height:32px;">${k === "0" ? "В" : k}</div>
           <input class="inp" type="time" value="${BELLS[k].start}" id="ebStart${k}" />
           <input class="inp" type="time" value="${BELLS[k].end}" id="ebEnd${k}" />
+          <button class="btn-del" onclick="removeBellRow('${k}')">×</button>
         </div>
       `).join("");
 
@@ -1256,13 +1259,32 @@
       alert("Уроки сохранены и обновлены на виджете!");
     }
 
+    function addBellRow() {
+      const keys = Object.keys(BELLS).map(Number);
+      const nextKey = keys.length ? Math.max(...keys) + 1 : 0;
+      const last = keys.length ? BELLS[Math.max(...keys)] : { start: "08:00", end: "08:40" };
+      BELLS[nextKey] = { start: last.end || "14:45", end: last.end || "15:25" };
+      renderEditor();
+    }
+
+    function removeBellRow(k) {
+      delete BELLS[k];
+      renderEditor();
+    }
+
     function saveEditorBells() {
-      Object.keys(BELLS).forEach(k => {
-        BELLS[k] = {
-          start: document.getElementById("ebStart" + k).value || BELLS[k].start,
-          end: document.getElementById("ebEnd" + k).value || BELLS[k].end
-        };
+      const updated = {};
+      Object.keys(BELLS).sort((a, b) => Number(a) - Number(b)).forEach(k => {
+        const sEl = document.getElementById("ebStart" + k);
+        const eEl = document.getElementById("ebEnd" + k);
+        if (sEl && eEl) {
+          updated[k] = {
+            start: sEl.value || BELLS[k].start,
+            end: eEl.value || BELLS[k].end
+          };
+        }
       });
+      BELLS = updated;
       localStorage.setItem("custom_bells", JSON.stringify(BELLS));
       pushAllToAndroidWidget();
       renderSchedule();
