@@ -419,6 +419,10 @@
       display: grid; grid-template-columns: 34px 1fr 1fr 34px; gap: 6px;
       align-items: center; margin-bottom: 8px;
     }
+    .editor-break-row {
+      display: grid; grid-template-columns: 34px 1fr 78px; gap: 8px;
+      align-items: center; margin-bottom: 8px;
+    }
     .editor-club-row {
       display: grid; grid-template-columns: 1fr 1fr 34px; gap: 6px;
       align-items: center; margin-bottom: 8px;
@@ -548,10 +552,17 @@
     </div>
 
     <div class="assistant-box">
-      <div class="section-title" style="margin-top:0">Редактор звонков и перемен</div>
+      <div class="section-title" style="margin-top:0">Редактор времени уроков</div>
       <div id="editorBellsList"></div>
-      <button class="btn-sec" onclick="addBellRow()">+ Добавить звонок</button>
-      <button class="btn-white" onclick="saveEditorBells()">Сохранить звонки</button>
+      <button class="btn-sec" onclick="addBellRow()">+ Добавить урок (время)</button>
+      <button class="btn-white" onclick="saveEditorBells()">Сохранить время уроков</button>
+    </div>
+
+    <div class="assistant-box">
+      <div class="section-title" style="margin-top:0">Редактор перемен (длительность в минутах)</div>
+      <div class="room" style="margin-bottom:8px;">При сохранении время всех следующих уроков сдвинется автоматически и сразу обновится в виджете.</div>
+      <div id="editorBreaksList"></div>
+      <button class="btn-white" onclick="saveEditorBreaks()">Сохранить перемены</button>
     </div>
 
     <div class="assistant-box">
@@ -578,7 +589,7 @@
 
     <div class="assistant-box">
       <div class="section-title" style="margin-top:0">Редактирование расписания</div>
-      <div class="room" style="margin-bottom:8px;">Меняй уроки, номера кабинетов, время звонков/перемен и доп. кружки. После нажатия «Сохранить» изменения сразу вступают в силу и на виджете.</div>
+      <div class="room" style="margin-bottom:8px;">Меняй уроки, номера кабинетов, время уроков, перемены и доп. кружки. После нажатия «Сохранить» изменения сразу вступают в силу и на виджете.</div>
       <button class="btn-white" onclick="switchTab('editor')">Открыть редактор расписания</button>
     </div>
 
@@ -789,6 +800,13 @@
     function toSec(hhmm) {
       const [h, m] = (hhmm || "00:00").split(":").map(Number);
       return (h || 0) * 3600 + (m || 0) * 60;
+    }
+
+    function secToHHMM(sec) {
+      const s = Math.max(0, Math.round(sec));
+      const h = Math.floor(s / 3600) % 24;
+      const m = Math.floor((s % 3600) / 60);
+      return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
     }
 
     function fmtRoom(r) {
@@ -1145,6 +1163,23 @@
         </div>
       `).join("");
 
+      let brHtml = "";
+      for (let i = 0; i < bellKeys.length - 1; i++) {
+        const k1 = bellKeys[i];
+        const k2 = bellKeys[i + 1];
+        const durMins = Math.max(0, Math.round((toSec(BELLS[k2].start) - toSec(BELLS[k1].end)) / 60));
+        const label = k1 === "0" ? "В" : k1;
+        const nextLabel = k2 === "0" ? "В" : k2;
+        brHtml += `
+          <div class="editor-break-row">
+            <div class="num" style="width:32px;height:32px;">${i + 1}</div>
+            <div class="room" style="font-weight:700;">После ${label} → до ${nextLabel}</div>
+            <input class="inp" type="number" min="0" max="120" value="${durMins}" id="ebrMin${i}" />
+          </div>
+        `;
+      }
+      document.getElementById("editorBreaksList").innerHTML = brHtml || `<div class="room">Нет перемен</div>`;
+
       const cList = CLUBS[editorDay] || [];
       document.getElementById("editorClubsList").innerHTML = cList.map((c, i) => `
         <div class="editor-club-row">
@@ -1277,9 +1312,40 @@
       BELLS = updated;
       localStorage.setItem("custom_bells", JSON.stringify(BELLS));
       pushAllToAndroidWidget();
+      renderEditor();
       renderSchedule();
       updateHero();
-      alert("Звонки сохранены и обновлены на виджете!");
+      alert("Время уроков сохранено и обновлено на виджете!");
+    }
+
+    function saveEditorBreaks() {
+      const keys = Object.keys(BELLS).sort((a, b) => Number(a) - Number(b));
+      if (keys.length < 2) return;
+
+      const durations = keys.map(k => Math.max(60, toSec(BELLS[k].end) - toSec(BELLS[k].start)));
+      const updated = {};
+      updated[keys[0]] = { start: BELLS[keys[0]].start, end: BELLS[keys[0]].end };
+
+      let prevEndSec = toSec(updated[keys[0]].end);
+      for (let i = 0; i < keys.length - 1; i++) {
+        const minInput = document.getElementById("ebrMin" + i);
+        const breakMins = minInput ? Math.max(0, Number(minInput.value) || 0) : 10;
+        const nextStartSec = prevEndSec + breakMins * 60;
+        const nextEndSec = nextStartSec + durations[i + 1];
+        updated[keys[i + 1]] = {
+          start: secToHHMM(nextStartSec),
+          end: secToHHMM(nextEndSec)
+        };
+        prevEndSec = nextEndSec;
+      }
+
+      BELLS = updated;
+      localStorage.setItem("custom_bells", JSON.stringify(BELLS));
+      pushAllToAndroidWidget();
+      renderEditor();
+      renderSchedule();
+      updateHero();
+      alert("Перемены сохранены, время уроков пересчитано и обновлено на виджете!");
     }
 
     function addClubRow() {
