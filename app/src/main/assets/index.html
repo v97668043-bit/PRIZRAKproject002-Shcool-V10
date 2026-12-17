@@ -423,7 +423,7 @@
         <div class="hero-tag" id="heroTag">СЛЕДУЮЩИЙ УРОК</div>
         <div class="hero-title" id="heroTitle">Вероятность и статистика</div>
         <div class="hero-room" id="heroRoom">каб. 36</div>
-        <div class="hero-time" id="heroTime">08:30 – 09:10</div>
+        <div class="hero-time" id="heroTime">08:35 – 09:15</div>
         <div class="hero-timer" id="heroTimer">Загрузка...</div>
       </div>
       <div class="hero-right" id="heroRight">
@@ -469,7 +469,7 @@
 
     <div class="assistant-box">
       <div class="section-title" style="margin-top:0">SMS-напоминание за 1 час до кружка</div>
-      <div class="room">Напоминание срабатывает за 60 минут до начала (Английский в 15:00, Тренировка в 17:00, Картинг в 18:30).</div>
+      <div class="room">Напоминание срабатывает за 60 минут до начала (Английский в 15:00, Рукопашный бой в 17:00, Картинг в 18:30, IT в 14:00).</div>
       <div class="sms-row">
         <input class="sms-input" id="smsPhoneInput" type="tel" placeholder="+7 (999) 000-00-00" oninput="onPhoneInput()" />
         <button type="button" class="btn-test" id="smsTestBtn" onclick="sendTestSms()" disabled>Тест</button>
@@ -526,14 +526,14 @@
     }
 
     const BELLS = {
-      0: { start: "07:45", end: "08:25" },
-      1: { start: "08:30", end: "09:10" },
-      2: { start: "09:15", end: "09:55" },
-      3: { start: "10:15", end: "10:55" },
-      4: { start: "11:15", end: "11:55" },
-      5: { start: "12:05", end: "12:45" },
-      6: { start: "12:55", end: "13:35" },
-      7: { start: "13:45", end: "14:25" }
+      0: { start: "08:00", end: "08:30" },
+      1: { start: "08:35", end: "09:15" },
+      2: { start: "09:35", end: "10:15" },
+      3: { start: "10:35", end: "11:15" },
+      4: { start: "11:25", end: "12:05" },
+      5: { start: "12:15", end: "12:55" },
+      6: { start: "13:05", end: "13:45" },
+      7: { start: "13:55", end: "14:35" }
     };
 
     const LESSONS = {
@@ -588,20 +588,23 @@
 
     const CLUBS = {
       1: [
-        { title: "Английский", time: "16:00–17:00", start: "16:00", end: "17:00", remind: "15:00", place: "Курсы" },
-        { title: "Тренировка", time: "18:00–20:00", start: "18:00", end: "20:00", remind: "17:00", place: "Секция" }
+        { title: "АНГЛ.ЯЗ_Галина", time: "16:00–17:00", start: "16:00", end: "17:00", remind: "15:00", place: "Курсы" },
+        { title: "Рукопашный бой", time: "18:00–20:00", start: "18:00", end: "20:00", remind: "17:00", place: "Секция" }
       ],
       2: [
-        { title: "Картинг", time: "19:30", start: "19:30", end: "20:30", remind: "18:30", place: "Картодром" }
+        { title: "Картинг", time: "19:30–21:00", start: "19:30", end: "21:00", remind: "18:30", place: "Картодром" }
       ],
       3: [
-        { title: "Тренировка", time: "18:00–19:30", start: "18:00", end: "19:30", remind: "17:00", place: "Секция" }
+        { title: "Рукопашный бой", time: "18:00–20:00", start: "18:00", end: "20:00", remind: "17:00", place: "Секция" }
       ],
       4: [
-        { title: "Английский", time: "16:00", start: "16:00", end: "17:00", remind: "15:00", place: "Курсы" }
+        { title: "АНГЛ.ЯЗ_Галина", time: "16:00–17:00", start: "16:00", end: "17:00", remind: "15:00", place: "Курсы" }
       ],
       5: [
-        { title: "Тренировка", time: "18:00–20:00", start: "18:00", end: "20:00", remind: "17:00", place: "Секция" }
+        { title: "Рукопашный бой", time: "18:00–20:00", start: "18:00", end: "20:00", remind: "17:00", place: "Секция" }
+      ],
+      6: [
+        { title: "IT", time: "15:00–17:50", start: "15:00", end: "17:50", remind: "14:00", place: "IT" }
       ]
     };
 
@@ -640,17 +643,22 @@
       return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
     }
 
+    function isTrainingTitle(title) {
+      const low = (title || "").toLowerCase();
+      return low.includes("трениров") || low.includes("рукопаш");
+    }
+
     function isAfterTrainingUntilEight(jsDay, nowSec) {
       const eightSec = 8 * 3600;
       if (jsDay >= 1 && jsDay <= 5) {
-        const training = (CLUBS[jsDay] || []).find(c => c.title.toLowerCase().includes("тренировка"));
+        const training = (CLUBS[jsDay] || []).find(c => isTrainingTitle(c.title));
         if (training && nowSec >= toSec(training.end)) {
           return true;
         }
       }
       const prevDay = jsDay === 0 ? 5 : jsDay - 1;
       if (prevDay >= 1 && prevDay <= 5 && nowSec < eightSec) {
-        const prevTraining = (CLUBS[prevDay] || []).find(c => c.title.toLowerCase().includes("тренировка"));
+        const prevTraining = (CLUBS[prevDay] || []).find(c => isTrainingTitle(c.title));
         if (prevTraining) {
           return true;
         }
@@ -667,7 +675,7 @@
         const startSec = toSec(curBell.end);
         const endSec = toSec(nextBell.start);
         const breakNum = i + 1;
-        const mins = breakNum === 1 ? 5 : (breakNum === 2 || breakNum === 3) ? 20 : 10;
+        const mins = Math.round((endSec - startSec) / 60);
         items.push({
           idx: breakNum,
           start: curBell.end,
@@ -733,7 +741,7 @@
       let list = LESSONS[targetDay];
       let activeIdx = 0;
       let tagHtml = "СЛЕДУЮЩИЙ УРОК";
-      let timerText = "Начало в 07:45";
+      let timerText = "Начало в 08:00";
       let phase = "idle";
       let isAfterSchool = false;
 
@@ -916,7 +924,7 @@
 
       let clubsHtml = "";
       clubs.forEach(c => {
-        const afterTrainingNow = isToday && c.title.toLowerCase().includes("тренировка") && nowSec >= toSec(c.end);
+        const afterTrainingNow = isToday && isTrainingTitle(c.title) && nowSec >= toSec(c.end);
         const subText = afterTrainingNow ? "Уроки начало в 8:00" : `${c.place} • SMS в ${c.remind}`;
         clubsHtml += `
           <div class="card">
@@ -953,7 +961,7 @@
       const box = document.getElementById("assistantReply");
       const d = new Date().getDay();
       if (type === "bells") {
-        box.textContent = "1-я перемена — 5 мин (09:10–09:15), 2-я и 3-я — по 20 мин (09:55–10:15 и 10:55–11:15), все последующие перемены — по 10 мин.";
+        box.textContent = "0-й урок — 08:00–08:30 (перемена 5 мин), 1-я и 2-я перемены — по 20 мин (09:15–09:35 и 10:15–10:35), все остальные — по 10 мин.";
       } else if (type === "clubs") {
         const list = CLUBS[d] || [];
         box.textContent = list.length
