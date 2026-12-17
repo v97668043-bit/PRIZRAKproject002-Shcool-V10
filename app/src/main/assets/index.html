@@ -411,6 +411,8 @@
 
     /* Предпросмотр виджета */
     .widget-preview {
+      position: relative;
+      overflow: hidden;
       border-radius: 18px; padding: 14px; margin-bottom: 12px;
       display: flex; gap: 10px; align-items: center;
       border: 1px solid var(--border);
@@ -419,10 +421,22 @@
     }
     .widget-preview.light { background: linear-gradient(160deg, #ffffff, #f1f5f9); color: #111111; }
     .widget-preview.sky { background: linear-gradient(160deg, #0369a1, #0ea5e9); color: #ffffff; }
+
+    .wp-bg-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .wp-left, .wp-right { position: relative; z-index: 1; }
     .wp-left { flex: 1.15; text-align: center; min-width: 0; }
     .wp-right {
       flex: 0.9; background: rgba(255,255,255,0.12); border-radius: 12px;
       padding: 8px; text-align: center; font-size: 10px;
+      backdrop-filter: blur(2px);
     }
     .widget-preview.light .wp-right { background: rgba(15,23,42,0.08); }
     .wp-timer { font-size: 28px; font-weight: 900; font-variant-numeric: tabular-nums; margin: 2px 0; }
@@ -567,6 +581,7 @@
     <div class="assistant-box">
       <div class="section-title" style="margin-top:0">Конструктор виджета</div>
       <div class="widget-preview" id="widgetPreview">
+        <canvas id="wpBgCanvas" class="wp-bg-canvas"></canvas>
         <div class="wp-left">
           <div id="wpHeader" style="font-size:10px;font-weight:800;letter-spacing:0.06em;">ДО НАЧАЛА УРОКА</div>
           <div class="wp-timer" id="wpTimer">04:20</div>
@@ -641,6 +656,7 @@
       if (window.AndroidBridge && window.AndroidBridge.setTheme) {
         window.AndroidBridge.setTheme(th);
       }
+      drawWidgetPreviewBg();
     }
 
     function cycleTheme() {
@@ -1144,6 +1160,79 @@
       `).join("");
     }
 
+    function pushAllToAndroidWidget() {
+      if (!window.AndroidBridge) return;
+      try {
+        if (window.AndroidBridge.saveWidgetConfig) window.AndroidBridge.saveWidgetConfig(JSON.stringify(WIDGET_CFG));
+        if (window.AndroidBridge.saveLessons) window.AndroidBridge.saveLessons(JSON.stringify(LESSONS));
+        if (window.AndroidBridge.saveBells) window.AndroidBridge.saveBells(JSON.stringify(BELLS));
+        if (window.AndroidBridge.saveClubs) window.AndroidBridge.saveClubs(JSON.stringify(CLUBS));
+        if (window.AndroidBridge.refreshWidget) window.AndroidBridge.refreshWidget();
+      } catch (e) {}
+    }
+
+    function drawWidgetPreviewBg() {
+      const canvas = document.getElementById("wpBgCanvas");
+      const box = document.getElementById("widgetPreview");
+      if (!canvas || !box) return;
+      const w = box.clientWidth || 320;
+      const h = box.clientHeight || 130;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, w, h);
+
+      const th = document.body.getAttribute("data-theme") || "dark";
+      const isLight = th === "light";
+
+      // Звёздное небо
+      if (WIDGET_CFG.stars) {
+        for (let i = 0; i < 65; i++) {
+          const x = (Math.sin(i * 12.9898) * 43758.5453) % 1;
+          const y = (Math.sin(i * 78.233) * 43758.5453) % 1;
+          const px = Math.abs(x) * w;
+          const py = Math.abs(y) * h;
+          const r = 0.6 + (i % 3) * 0.55;
+          ctx.beginPath();
+          ctx.arc(px, py, r, 0, Math.PI * 2);
+          ctx.fillStyle = isLight ? "rgba(15,23,42,0.35)" : "rgba(255,255,255,0.75)";
+          ctx.fill();
+        }
+      }
+
+      // Чёрные дыры
+      if (WIDGET_CFG.blackHoles) {
+        const holes = [
+          { x: w * 0.44, y: h * 0.38, r: 12 },
+          { x: w * 0.19, y: h * 0.80, r: 8 }
+        ];
+        holes.forEach(bh => {
+          ctx.save();
+          ctx.translate(bh.x, bh.y);
+          ctx.rotate(-0.35);
+
+          // Аккреционное кольцо
+          ctx.beginPath();
+          ctx.ellipse(0, 0, bh.r * 2.1, bh.r * 0.65, 0, 0, Math.PI * 2);
+          ctx.strokeStyle = isLight ? "rgba(15,23,42,0.35)" : "rgba(255,255,255,0.55)";
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+
+          // Тёмное ядро
+          ctx.beginPath();
+          ctx.arc(0, 0, bh.r, 0, Math.PI * 2);
+          ctx.fillStyle = isLight ? "#1e293b" : "#000000";
+          ctx.fill();
+          ctx.strokeStyle = isLight ? "rgba(15,23,42,0.5)" : "rgba(255,255,255,0.75)";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.restore();
+        });
+      }
+    }
+
     function addLessonRow() {
       if (!LESSONS[editorDay]) LESSONS[editorDay] = [];
       LESSONS[editorDay].push({ num: LESSONS[editorDay].length, subject: "Новый урок", room: "1" });
@@ -1161,9 +1250,10 @@
       });
       LESSONS[editorDay] = arr;
       localStorage.setItem("custom_lessons", JSON.stringify(LESSONS));
+      pushAllToAndroidWidget();
       renderSchedule();
       updateHero();
-      alert("Уроки сохранены!");
+      alert("Уроки сохранены и обновлены на виджете!");
     }
 
     function saveEditorBells() {
@@ -1174,9 +1264,10 @@
         };
       });
       localStorage.setItem("custom_bells", JSON.stringify(BELLS));
+      pushAllToAndroidWidget();
       renderSchedule();
       updateHero();
-      alert("Звонки сохранены!");
+      alert("Звонки сохранены и обновлены на виджете!");
     }
 
     function addClubRow() {
@@ -1199,9 +1290,10 @@
       });
       CLUBS[editorDay] = arr;
       localStorage.setItem("custom_clubs", JSON.stringify(CLUBS));
+      pushAllToAndroidWidget();
       renderSchedule();
       updateHero();
-      alert("Кружки сохранены!");
+      alert("Кружки сохранены и обновлены на виджете!");
     }
 
     function resetAllDefaults() {
@@ -1211,6 +1303,7 @@
       BELLS = JSON.parse(JSON.stringify(DEFAULT_BELLS));
       LESSONS = JSON.parse(JSON.stringify(DEFAULT_LESSONS));
       CLUBS = JSON.parse(JSON.stringify(DEFAULT_CLUBS));
+      pushAllToAndroidWidget();
       renderEditor();
       renderSchedule();
       updateHero();
@@ -1235,6 +1328,7 @@
       document.getElementById("wpRoom").style.display = WIDGET_CFG.room ? "inline-block" : "none";
       document.getElementById("wpDots").style.display = WIDGET_CFG.dots ? "block" : "none";
       document.getElementById("wpRight").style.display = WIDGET_CFG.right ? "block" : "none";
+      drawWidgetPreviewBg();
     }
 
     function updateWidgetConfig() {
@@ -1251,9 +1345,7 @@
       };
       localStorage.setItem("widget_cfg", JSON.stringify(WIDGET_CFG));
       syncWidgetConfigUI();
-      if (window.AndroidBridge && window.AndroidBridge.refreshWidget) {
-        window.AndroidBridge.refreshWidget();
-      }
+      pushAllToAndroidWidget();
     }
 
     function switchTab(tab) {
@@ -1263,6 +1355,7 @@
       document.getElementById("navSchedule").classList.toggle("active", tab === "schedule");
       document.getElementById("navAssistant").classList.toggle("active", tab === "assistant" || tab === "editor");
       if (tab === "editor") renderEditor();
+      if (tab === "assistant") drawWidgetPreviewBg();
     }
 
     function askAssistant(type) {
@@ -1337,6 +1430,7 @@
     }
     onPhoneInput();
     syncWidgetConfigUI();
+    window.addEventListener("resize", drawWidgetPreviewBg);
 
     const urlParams = new URLSearchParams(window.location.search);
     const initialEffect = urlParams.get("effect");
