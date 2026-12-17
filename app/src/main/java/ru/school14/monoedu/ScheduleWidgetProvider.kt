@@ -66,20 +66,23 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
 
         private fun slotsForDay(dayOfWeek: Int): List<AfterSchoolSlot> = when (dayOfWeek) {
             Calendar.MONDAY -> listOf(
-                AfterSchoolSlot("Английский", 16 * 60, 17 * 60, "16:00–17:00", "Курсы"),
-                AfterSchoolSlot("Тренировка", 18 * 60, 20 * 60, "18:00–20:00", "Секция")
+                AfterSchoolSlot("АНГЛ.ЯЗ_Галина", 16 * 60, 17 * 60, "16:00–17:00", "Курсы"),
+                AfterSchoolSlot("Рукопашный бой", 18 * 60, 20 * 60, "18:00–20:00", "Секция")
             )
             Calendar.TUESDAY -> listOf(
-                AfterSchoolSlot("Картинг", 19 * 60 + 30, 20 * 60 + 30, "19:30", "Картодром")
+                AfterSchoolSlot("Картинг", 19 * 60 + 30, 21 * 60, "19:30–21:00", "Картодром")
             )
             Calendar.WEDNESDAY -> listOf(
-                AfterSchoolSlot("Тренировка", 18 * 60, 19 * 60 + 30, "18:00–19:30", "Секция")
+                AfterSchoolSlot("Рукопашный бой", 18 * 60, 20 * 60, "18:00–20:00", "Секция")
             )
             Calendar.THURSDAY -> listOf(
-                AfterSchoolSlot("Английский", 16 * 60, 17 * 60, "16:00", "Курсы")
+                AfterSchoolSlot("АНГЛ.ЯЗ_Галина", 16 * 60, 17 * 60, "16:00–17:00", "Курсы")
             )
             Calendar.FRIDAY -> listOf(
-                AfterSchoolSlot("Тренировка", 18 * 60, 20 * 60, "18:00–20:00", "Секция")
+                AfterSchoolSlot("Рукопашный бой", 18 * 60, 20 * 60, "18:00–20:00", "Секция")
+            )
+            Calendar.SATURDAY -> listOf(
+                AfterSchoolSlot("IT", 15 * 60, 17 * 60 + 50, "15:00–17:50", "IT")
             )
             else -> emptyList()
         }
@@ -93,7 +96,8 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
         private fun isAfterTrainingUntilEight(dayOfWeek: Int, nowMin: Int): Boolean {
             val eightMin = 8 * 60
             val todayTraining = slotsForDay(dayOfWeek).firstOrNull {
-                it.title.contains("трениров", ignoreCase = true)
+                it.title.contains("Рукопашный", ignoreCase = true) ||
+                    it.title.contains("трениров", ignoreCase = true)
             }
             if (todayTraining != null && nowMin >= todayTraining.endMin) {
                 return true
@@ -101,7 +105,8 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
 
             val prevDay = if (dayOfWeek == Calendar.SUNDAY) Calendar.SATURDAY else dayOfWeek - 1
             val prevTraining = slotsForDay(prevDay).firstOrNull {
-                it.title.contains("трениров", ignoreCase = true)
+                it.title.contains("Рукопашный", ignoreCase = true) ||
+                    it.title.contains("трениров", ignoreCase = true)
             }
             return prevTraining != null && nowMin < eightMin
         }
@@ -133,8 +138,8 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     set(Calendar.MINUTE, nextMin % 60)
                 } else {
                     add(Calendar.DAY_OF_YEAR, 1)
-                    set(Calendar.HOUR_OF_DAY, 7)
-                    set(Calendar.MINUTE, 45)
+                    set(Calendar.HOUR_OF_DAY, 8)
+                    set(Calendar.MINUTE, 0)
                 }
             }
 
@@ -366,7 +371,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 "light" -> listOf(
                     R.drawable.widget_bg_light,
                     R.drawable.badge_bg_light,
-                    Color.parseColor("#111111"), // Чёрный таймер в светлой теме
+                    Color.parseColor("#111111"),
                     Color.parseColor("#111111"),
                     Color.parseColor("#3F3F46")
                 )
@@ -380,7 +385,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 else -> listOf(
                     R.drawable.widget_bg_dark,
                     R.drawable.badge_bg_dark,
-                    Color.parseColor("#FFFFFF"), // Белый таймер в тёмной теме
+                    Color.parseColor("#FFFFFF"),
                     Color.parseColor("#FFFFFF"),
                     Color.parseColor("#D4D4D8")
                 )
@@ -488,7 +493,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                         val nextDay = nextSchoolDay(today)
                         val nextLessons = ScheduleRepository.getLessonsForDay(nextDay)
                         val firstNext = nextLessons.firstOrNull()
-                        val startMin = firstNext?.startMin ?: (7 * 60 + 45)
+                        val startMin = firstNext?.startMin ?: (8 * 60)
                         val remainMs = millisUntilMinuteOfDay(startMin, daysAhead)
 
                         views.setTextViewText(R.id.widget_header, "ДО НАЧАЛА УРОКОВ")
@@ -510,7 +515,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     var lessons = todayLessons
                     var activeIdx = 0
                     var headerLabel = "ДО НАЧАЛА УРОКА"
-                    var sublineText = "Начало в 07:45"
+                    var sublineText = "Начало в 08:00"
                     var isBreakNow = false
                     var isLessonNow = false
 
