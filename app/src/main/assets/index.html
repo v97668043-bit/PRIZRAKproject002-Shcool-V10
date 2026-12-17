@@ -445,7 +445,7 @@
       background: var(--nav-bg);
       border-top: 1px solid var(--border);
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: 1fr 1fr;
       padding: 9px 12px;
       gap: 8px;
       backdrop-filter: blur(12px);
@@ -513,8 +513,10 @@
     <div id="scheduleContainer"></div>
   </div>
 
-  <!-- ВКЛАДКА 2: РЕДАКТОР -->
+  <!-- ВКЛАДКА 2: РЕДАКТОР (открывается из Помощника) -->
   <div class="panel" id="tabEditor">
+    <button class="btn-sec" style="margin-bottom:10px;" onclick="switchTab('assistant')">← Назад в настройки</button>
+
     <div class="assistant-box">
       <div class="section-title" style="margin-top:0">Редактор уроков (<span id="editorDayName">ПН</span>)</div>
       <div class="days-tabs" id="editorDaysTabs">
@@ -554,6 +556,12 @@
         <button class="theme-option" data-th="light" onclick="applyTheme('light')">2. Бело-чёрная</button>
         <button class="theme-option" data-th="sky" onclick="applyTheme('sky')">3. Голубо-белая</button>
       </div>
+    </div>
+
+    <div class="assistant-box">
+      <div class="section-title" style="margin-top:0">Редактирование расписания</div>
+      <div class="room" style="margin-bottom:8px;">Меняй уроки, номера кабинетов, время звонков/перемен и доп. кружки.</div>
+      <button class="btn-white" onclick="switchTab('editor')">Открыть редактор расписания</button>
     </div>
 
     <div class="assistant-box">
@@ -612,7 +620,6 @@
 
   <div class="bottom-nav">
     <button class="nav-btn active" id="navSchedule" onclick="switchTab('schedule')">Расписание</button>
-    <button class="nav-btn" id="navEditor" onclick="switchTab('editor')">Редактор</button>
     <button class="nav-btn" id="navAssistant" onclick="switchTab('assistant')">Помощник</button>
   </div>
 
@@ -1254,8 +1261,7 @@
       document.getElementById("tabEditor").classList.toggle("active", tab === "editor");
       document.getElementById("tabAssistant").classList.toggle("active", tab === "assistant");
       document.getElementById("navSchedule").classList.toggle("active", tab === "schedule");
-      document.getElementById("navEditor").classList.toggle("active", tab === "editor");
-      document.getElementById("navAssistant").classList.toggle("active", tab === "assistant");
+      document.getElementById("navAssistant").classList.toggle("active", tab === "assistant" || tab === "editor");
       if (tab === "editor") renderEditor();
     }
 
