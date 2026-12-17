@@ -102,7 +102,6 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             if (todayTraining != null && nowMin >= todayTraining.endMin) {
                 return true
             }
-
             val prevDay = if (dayOfWeek == Calendar.SUNDAY) Calendar.SATURDAY else dayOfWeek - 1
             val prevTraining = slotsForDay(prevDay).firstOrNull {
                 it.title.contains("Рукопашный", ignoreCase = true) ||
@@ -246,7 +245,13 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             canvas.drawCircle(cx, cy, coreRadius * 1.04f, photonPaint)
         }
 
-        private fun buildCosmicBackgroundBitmap(width: Int, height: Int, theme: String): Bitmap {
+        private fun buildCosmicBackgroundBitmap(
+            width: Int,
+            height: Int,
+            theme: String,
+            showStars: Boolean,
+            showBlackHoles: Boolean
+        ): Bitmap {
             val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bitmap)
 
@@ -315,49 +320,55 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             }
             canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), skyPaint)
 
-            drawBlackHole(
-                canvas = canvas,
-                cx = width * 0.43f,
-                cy = height * 0.30f,
-                coreRadius = 15f,
-                haloOuterColor = bhHaloOuter,
-                haloInnerColor = bhHaloInner,
-                coreColor = bhCoreColor,
-                ringColor = bhRingColor
-            )
-            drawBlackHole(
-                canvas = canvas,
-                cx = width * 0.16f,
-                cy = height * 0.78f,
-                coreRadius = 9.5f,
-                haloOuterColor = bhHaloOuter,
-                haloInnerColor = bhHaloInner,
-                coreColor = bhCoreColor,
-                ringColor = bhRingColor
-            )
-
-            val rng = Random(20261216L)
-            val starPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = starColor
-                style = Paint.Style.FILL
+            if (showBlackHoles) {
+                drawBlackHole(
+                    canvas = canvas,
+                    cx = width * 0.43f,
+                    cy = height * 0.30f,
+                    coreRadius = 15f,
+                    haloOuterColor = bhHaloOuter,
+                    haloInnerColor = bhHaloInner,
+                    coreColor = bhCoreColor,
+                    ringColor = bhRingColor
+                )
+                drawBlackHole(
+                    canvas = canvas,
+                    cx = width * 0.16f,
+                    cy = height * 0.78f,
+                    coreRadius = 9.5f,
+                    haloOuterColor = bhHaloOuter,
+                    haloInnerColor = bhHaloInner,
+                    coreColor = bhCoreColor,
+                    ringColor = bhRingColor
+                )
             }
 
-            for (i in 0 until 460) {
-                val x = rng.nextFloat() * width
-                val y = rng.nextFloat() * height
-
-                val distMain = Math.hypot((x - width * 0.43f).toDouble(), (y - height * 0.30f).toDouble())
-                val distSecond = Math.hypot((x - width * 0.16f).toDouble(), (y - height * 0.78f).toDouble())
-                if (distMain < 14.5 || distSecond < 9.0) continue
-
-                val sizeRoll = rng.nextFloat()
-                val radius = when {
-                    sizeRoll < 0.08f -> 1.8f + rng.nextFloat() * 1.1f
-                    sizeRoll < 0.32f -> 1.1f + rng.nextFloat() * 0.7f
-                    else -> 0.55f + rng.nextFloat() * 0.55f
+            if (showStars) {
+                val rng = Random(20261216L)
+                val starPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = starColor
+                    style = Paint.Style.FILL
                 }
-                starPaint.alpha = 110 + rng.nextInt(145)
-                canvas.drawCircle(x, y, radius, starPaint)
+
+                for (i in 0 until 460) {
+                    val x = rng.nextFloat() * width
+                    val y = rng.nextFloat() * height
+
+                    if (showBlackHoles) {
+                        val distMain = Math.hypot((x - width * 0.43f).toDouble(), (y - height * 0.30f).toDouble())
+                        val distSecond = Math.hypot((x - width * 0.16f).toDouble(), (y - height * 0.78f).toDouble())
+                        if (distMain < 14.5 || distSecond < 9.0) continue
+                    }
+
+                    val sizeRoll = rng.nextFloat()
+                    val radius = when {
+                        sizeRoll < 0.08f -> 1.8f + rng.nextFloat() * 1.1f
+                        sizeRoll < 0.32f -> 1.1f + rng.nextFloat() * 0.7f
+                        else -> 0.55f + rng.nextFloat() * 0.55f
+                    }
+                    starPaint.alpha = 110 + rng.nextInt(145)
+                    canvas.drawCircle(x, y, radius, starPaint)
+                }
             }
 
             return bitmap
@@ -366,6 +377,8 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
         private fun applyThemeStyle(context: Context, views: RemoteViews) {
             val prefs = context.getSharedPreferences("mono_edu_prefs", Context.MODE_PRIVATE)
             val theme = prefs.getString("app_theme", "dark") ?: "dark"
+            val showStars = prefs.getBoolean("widget_show_stars", true)
+            val showBlackHoles = prefs.getBoolean("widget_show_black_holes", true)
 
             val (bgRes, badgeRes, timerColor, primaryTextColor, secondaryTextColor) = when (theme) {
                 "light" -> listOf(
@@ -398,7 +411,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
 
             views.setImageViewBitmap(
                 R.id.widget_stars_bg,
-                buildCosmicBackgroundBitmap(520, 260, theme)
+                buildCosmicBackgroundBitmap(520, 260, theme, showStars, showBlackHoles)
             )
             views.setViewVisibility(R.id.widget_stars_bg, View.VISIBLE)
 
@@ -420,6 +433,24 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             views.setTextColor(R.id.widget_next_2_meta, sColor)
             views.setTextColor(R.id.widget_next_3_title, pColor)
             views.setTextColor(R.id.widget_next_3_meta, sColor)
+
+            // Применение видимости блоков из конструктора виджета
+            views.setViewVisibility(
+                R.id.widget_header,
+                if (prefs.getBoolean("widget_show_header", true)) View.VISIBLE else View.GONE
+            )
+            views.setViewVisibility(
+                R.id.widget_timer,
+                if (prefs.getBoolean("widget_show_timer", true)) View.VISIBLE else View.GONE
+            )
+            views.setViewVisibility(
+                R.id.widget_subline,
+                if (prefs.getBoolean("widget_show_subline", true)) View.VISIBLE else View.GONE
+            )
+            views.setViewVisibility(
+                R.id.widget_dots,
+                if (prefs.getBoolean("widget_show_dots", true)) View.VISIBLE else View.GONE
+            )
         }
 
         fun updateAppWidget(
@@ -427,6 +458,11 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             appWidgetManager: AppWidgetManager,
             appWidgetId: Int
         ) {
+            val prefs = context.getSharedPreferences("mono_edu_prefs", Context.MODE_PRIVATE)
+            val showBadgeCfg = prefs.getBoolean("widget_show_badge", true)
+            val showRoomCfg = prefs.getBoolean("widget_show_room", true)
+            val showRightCfg = prefs.getBoolean("widget_show_right", true)
+
             val views = RemoteViews(context.packageName, R.layout.widget_schedule)
             var launchEffect = "none"
 
@@ -447,9 +483,9 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     val activeSlot = todaySlots.firstOrNull { nowMin in it.startMin until it.endMin }
 
                     if (upcomingSlot != null) {
-                        views.setViewVisibility(R.id.widget_icon_badge, View.VISIBLE)
+                        views.setViewVisibility(R.id.widget_icon_badge, if (showBadgeCfg) View.VISIBLE else View.GONE)
                         views.setViewVisibility(R.id.widget_status, View.VISIBLE)
-                        views.setViewVisibility(R.id.widget_room, View.VISIBLE)
+                        views.setViewVisibility(R.id.widget_room, if (showRoomCfg) View.VISIBLE else View.GONE)
 
                         val remainMs = millisUntilMinuteOfDay(upcomingSlot.startMin)
                         views.setTextViewText(R.id.widget_header, "ДО НАЧАЛА ДОП. ЗАНЯТИЯ")
@@ -460,9 +496,9 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                         views.setTextViewText(R.id.widget_room, upcomingSlot.place)
                         views.setTextViewText(R.id.widget_dots, upcomingSlot.timeText)
                     } else if (activeSlot != null) {
-                        views.setViewVisibility(R.id.widget_icon_badge, View.VISIBLE)
+                        views.setViewVisibility(R.id.widget_icon_badge, if (showBadgeCfg) View.VISIBLE else View.GONE)
                         views.setViewVisibility(R.id.widget_status, View.VISIBLE)
-                        views.setViewVisibility(R.id.widget_room, View.VISIBLE)
+                        views.setViewVisibility(R.id.widget_room, if (showRoomCfg) View.VISIBLE else View.GONE)
 
                         val remainMs = millisUntilMinuteOfDay(activeSlot.endMin)
                         views.setTextViewText(R.id.widget_header, "ИДЁТ ДОП. ЗАНЯТИЕ")
@@ -499,16 +535,13 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                         views.setTextViewText(R.id.widget_header, "ДО НАЧАЛА УРОКОВ")
                         startLiveCountdown(views, remainMs)
                         views.setTextViewText(R.id.widget_subline, "Начало в ${formatMin(startMin)}")
-                        views.setTextViewText(
-                            R.id.widget_status,
-                            firstNext?.subject ?: "Уроки начало в 8:00"
-                        )
+                        views.setTextViewText(R.id.widget_status, firstNext?.subject ?: "Уроки начало в 8:00")
                         views.setTextViewText(R.id.widget_dots, ScheduleRepository.dayGenitive(nextDay))
                     }
                 } else {
-                    views.setViewVisibility(R.id.widget_right_panel, View.VISIBLE)
-                    views.setViewVisibility(R.id.widget_icon_badge, View.VISIBLE)
-                    views.setViewVisibility(R.id.widget_room, View.VISIBLE)
+                    views.setViewVisibility(R.id.widget_right_panel, if (showRightCfg) View.VISIBLE else View.GONE)
+                    views.setViewVisibility(R.id.widget_icon_badge, if (showBadgeCfg) View.VISIBLE else View.GONE)
+                    views.setViewVisibility(R.id.widget_room, if (showRoomCfg) View.VISIBLE else View.GONE)
                     views.setViewVisibility(R.id.widget_status, View.VISIBLE)
 
                     var targetDay = today
@@ -536,7 +569,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                         } else if (activeIdx > 0 && nowMin >= lessons[activeIdx - 1].endMin) {
                             isBreakNow = true
                             launchEffect = "bell"
-                            headerLabel = "🔔 ПЕРЕМЕНА • ДО УРОКА"
+                            headerLabel = "ПЕРЕМЕНА • ДО УРОКА"
                             sublineText = "Начало в ${current.startFormatted()}"
                         } else {
                             headerLabel = "ДО НАЧАЛА УРОКА"
@@ -593,13 +626,13 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                                     nextLesson.room
                                 }
                                 views.setTextViewText(titleId, nextLesson.subject)
-                                views.setTextViewText(metaId, "Начало в ${nextLesson.startFormatted()} • $r")
+                                views.setTextViewText(metaId, "${nextLesson.startFormatted()} • $r")
                             } else {
                                 val firstSlot = todaySlots.firstOrNull()
                                 if (!shownEndBanner && firstSlot != null) {
                                     shownEndBanner = true
                                     views.setTextViewText(titleId, firstSlot.title)
-                                    views.setTextViewText(metaId, "Начало в ${formatMin(firstSlot.startMin)} • ${firstSlot.place}")
+                                    views.setTextViewText(metaId, "${formatMin(firstSlot.startMin)} • ${firstSlot.place}")
                                 } else if (!shownEndBanner) {
                                     shownEndBanner = true
                                     views.setTextViewText(titleId, "—")
