@@ -6,42 +6,42 @@
   <title>Школа • №14 (7 А)</title>
   <style>
     :root {
-      --bg: #050505;
-      --surface: #0e0e0e;
-      --surface-alt: #141414;
-      --surface-active: #181818;
-      --border: #242424;
+      --bg: #050507;
+      --surface: #0f0f13;
+      --surface-alt: #17171d;
+      --surface-active: #1c1c24;
+      --border: #272732;
       --accent: #ffffff;
-      --accent-text: #050505;
+      --accent-text: #050507;
       --text: #ffffff;
-      --muted: #8e8e8e;
-      --nav-bg: #080808;
+      --muted: #94a3b8;
+      --nav-bg: rgba(10, 10, 14, 0.94);
     }
 
     body[data-theme="light"] {
-      --bg: #f4f4f5;
+      --bg: #f1f5f9;
       --surface: #ffffff;
-      --surface-alt: #e4e4e7;
-      --surface-active: #ffffff;
-      --border: #d4d4d8;
-      --accent: #111111;
+      --surface-alt: #e2e8f0;
+      --surface-active: #f8fafc;
+      --border: #cbd5e1;
+      --accent: #0f172a;
       --accent-text: #ffffff;
-      --text: #111111;
-      --muted: #52525b;
-      --nav-bg: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --nav-bg: rgba(255, 255, 255, 0.94);
     }
 
     body[data-theme="sky"] {
-      --bg: #e8f4fd;
+      --bg: #e0f2fe;
       --surface: #ffffff;
-      --surface-alt: #d6ecfb;
+      --surface-alt: #bae6fd;
       --surface-active: #f0f9ff;
-      --border: #bae0fa;
+      --border: #7dd3fc;
       --accent: #0284c7;
       --accent-text: #ffffff;
-      --text: #0c2d48;
-      --muted: #4b7799;
-      --nav-bg: #ffffff;
+      --text: #0c4a6e;
+      --muted: #0369a1;
+      --nav-bg: rgba(255, 255, 255, 0.94);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -50,7 +50,7 @@
       background: var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      padding: 16px 16px 86px;
+      padding: 14px 14px 90px;
       line-height: 1.4;
       user-select: none;
       transition: background 0.2s ease, color 0.2s ease;
@@ -94,8 +94,8 @@
       gap: 8px;
     }
 
-    .brand { font-size: 14px; font-weight: 800; letter-spacing: 0.1em; }
-    .subbrand { font-size: 11px; color: var(--muted); }
+    .brand { font-size: 15px; font-weight: 900; letter-spacing: 0.1em; }
+    .subbrand { font-size: 11px; color: var(--muted); font-weight: 600; }
     .top-controls { display: flex; align-items: center; gap: 6px; }
 
     .theme-btn {
@@ -110,7 +110,7 @@
 
     .clock {
       font-variant-numeric: tabular-nums;
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 800;
       padding: 5px 11px;
       border: 1px solid var(--border);
@@ -136,12 +136,13 @@
     .hero {
       background: var(--surface);
       border: 1.5px solid var(--accent);
-      border-radius: 18px;
+      border-radius: 20px;
       padding: 16px;
       margin-bottom: 14px;
       display: grid;
       grid-template-columns: 1.15fr 0.95fr;
       gap: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
     }
 
     .hero-tag {
@@ -172,13 +173,13 @@
 
     .hero-time {
       font-variant-numeric: tabular-nums;
-      font-size: 26px;
-      font-weight: 800;
+      font-size: 24px;
+      font-weight: 900;
       line-height: 1.15;
     }
     .hero-timer {
       font-variant-numeric: tabular-nums;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
       color: var(--muted);
       margin-top: 4px;
@@ -200,7 +201,7 @@
     .next-subj { font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .next-meta { font-size: 10px; color: var(--muted); }
 
-    .days-tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 10px; }
+    .days-tabs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; margin-bottom: 10px; }
     .day-btn {
       background: var(--surface);
       color: var(--muted);
@@ -208,7 +209,7 @@
       border-radius: 10px;
       padding: 8px 0;
       font-size: 12px;
-      font-weight: 700;
+      font-weight: 800;
     }
     .day-btn.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
 
@@ -235,8 +236,8 @@
 
     .section-title {
       font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.12em;
+      font-weight: 800;
+      letter-spacing: 0.1em;
       text-transform: uppercase;
       color: var(--muted);
       margin: 12px 0 8px 2px;
@@ -245,7 +246,7 @@
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: 15px;
       padding: 11px 13px;
       margin-bottom: 8px;
       display: flex;
@@ -258,8 +259,8 @@
 
     .card-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .num {
-      width: 26px; height: 26px;
-      border-radius: 8px;
+      width: 28px; height: 28px;
+      border-radius: 9px;
       border: 1px solid var(--border);
       background: var(--surface-alt);
       display: flex; align-items: center; justify-content: center;
@@ -278,7 +279,7 @@
     .assistant-box {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 16px;
+      border-radius: 18px;
       padding: 14px;
       margin-bottom: 12px;
     }
@@ -333,15 +334,17 @@
       margin: 8px 0;
     }
 
-    .sms-input {
+    .sms-input, .inp {
       flex: 1;
       min-width: 0;
+      width: 100%;
       background: var(--bg);
       border: 1px solid var(--border);
       border-radius: 10px;
       color: var(--text);
-      padding: 10px 12px;
-      font-size: 14px;
+      padding: 9px 10px;
+      font-size: 12px;
+      font-weight: 600;
     }
 
     .btn-test {
@@ -370,31 +373,91 @@
       background: var(--accent);
       color: var(--accent-text);
       border: none;
-      border-radius: 10px;
+      border-radius: 11px;
       padding: 10px;
       font-size: 13px;
       font-weight: 800;
+      margin-top: 6px;
     }
+
+    .btn-sec {
+      width: 100%;
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 9px;
+      font-size: 12px;
+      font-weight: 800;
+      margin-top: 6px;
+    }
+
+    .editor-row {
+      display: grid; grid-template-columns: 38px 1fr 64px 34px; gap: 6px;
+      align-items: center; margin-bottom: 8px;
+    }
+    .editor-bell-row {
+      display: grid; grid-template-columns: 34px 1fr 1fr; gap: 8px;
+      align-items: center; margin-bottom: 8px;
+    }
+    .editor-club-row {
+      display: grid; grid-template-columns: 1fr 1fr 34px; gap: 6px;
+      align-items: center; margin-bottom: 8px;
+    }
+    .btn-del {
+      background: #ef4444; color: #fff; border: none; border-radius: 10px;
+      height: 34px; font-weight: 900; font-size: 15px;
+    }
+
+    /* Предпросмотр виджета */
+    .widget-preview {
+      border-radius: 18px; padding: 14px; margin-bottom: 12px;
+      display: flex; gap: 10px; align-items: center;
+      border: 1px solid var(--border);
+      background: linear-gradient(160deg, #050505, #111114);
+      color: #ffffff;
+    }
+    .widget-preview.light { background: linear-gradient(160deg, #ffffff, #f1f5f9); color: #111111; }
+    .widget-preview.sky { background: linear-gradient(160deg, #0369a1, #0ea5e9); color: #ffffff; }
+    .wp-left { flex: 1.15; text-align: center; min-width: 0; }
+    .wp-right {
+      flex: 0.9; background: rgba(255,255,255,0.12); border-radius: 12px;
+      padding: 8px; text-align: center; font-size: 10px;
+    }
+    .widget-preview.light .wp-right { background: rgba(15,23,42,0.08); }
+    .wp-timer { font-size: 28px; font-weight: 900; font-variant-numeric: tabular-nums; margin: 2px 0; }
+    .wp-row { display: flex; align-items: center; justify-content: center; gap: 5px; margin-top: 6px; }
+    .wp-badge { background: rgba(255,255,255,0.18); padding: 2px 6px; border-radius: 6px; font-size: 10px; font-weight: 800; }
+    .widget-preview.light .wp-badge { background: rgba(15,23,42,0.12); }
+    .wp-subj { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11px; font-weight: 800; }
+
+    .toggle-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 13px; font-weight: 700;
+    }
+    .toggle-row:last-child { border-bottom: none; }
+    .toggle-row input { width: 18px; height: 18px; accent-color: var(--accent); }
 
     .bottom-nav {
       position: fixed;
       left: 0; right: 0; bottom: 0;
-      z-index: 5;
+      z-index: 10;
       background: var(--nav-bg);
       border-top: 1px solid var(--border);
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      padding: 10px 16px;
-      gap: 10px;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 9px 12px;
+      gap: 8px;
+      backdrop-filter: blur(12px);
     }
     .nav-btn {
       background: var(--surface-alt);
       color: var(--muted);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 10px;
-      font-size: 13px;
-      font-weight: 700;
+      padding: 10px 4px;
+      font-size: 12px;
+      font-weight: 800;
     }
     .nav-btn.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
   </style>
@@ -412,6 +475,7 @@
     </div>
   </div>
 
+  <!-- ВКЛАДКА 1: РАСПИСАНИЕ -->
   <div class="panel active" id="tabSchedule">
     <div class="day-end-bar" id="dayEndBar">
       <span class="day-end-label" id="dayEndLabel">Конец учебного дня</span>
@@ -438,6 +502,7 @@
       <button class="day-btn" data-day="3">СР</button>
       <button class="day-btn" data-day="4">ЧТ</button>
       <button class="day-btn" data-day="5">ПТ</button>
+      <button class="day-btn" data-day="6">СБ</button>
     </div>
 
     <div class="mode-switch" id="scheduleModeSwitch">
@@ -448,6 +513,39 @@
     <div id="scheduleContainer"></div>
   </div>
 
+  <!-- ВКЛАДКА 2: РЕДАКТОР -->
+  <div class="panel" id="tabEditor">
+    <div class="assistant-box">
+      <div class="section-title" style="margin-top:0">Редактор уроков (<span id="editorDayName">ПН</span>)</div>
+      <div class="days-tabs" id="editorDaysTabs">
+        <button class="day-btn" data-day="1">ПН</button>
+        <button class="day-btn" data-day="2">ВТ</button>
+        <button class="day-btn" data-day="3">СР</button>
+        <button class="day-btn" data-day="4">ЧТ</button>
+        <button class="day-btn" data-day="5">ПТ</button>
+        <button class="day-btn" data-day="6">СБ</button>
+      </div>
+      <div id="editorLessonsList"></div>
+      <button class="btn-sec" onclick="addLessonRow()">+ Добавить урок</button>
+      <button class="btn-white" onclick="saveEditorLessons()">Сохранить уроки</button>
+    </div>
+
+    <div class="assistant-box">
+      <div class="section-title" style="margin-top:0">Редактор звонков и перемен</div>
+      <div id="editorBellsList"></div>
+      <button class="btn-white" onclick="saveEditorBells()">Сохранить звонки</button>
+    </div>
+
+    <div class="assistant-box">
+      <div class="section-title" style="margin-top:0">Редактор кружков (<span id="editorClubDayName">ПН</span>)</div>
+      <div id="editorClubsList"></div>
+      <button class="btn-sec" onclick="addClubRow()">+ Добавить кружок</button>
+      <button class="btn-white" onclick="saveEditorClubs()">Сохранить кружки</button>
+      <button class="btn-sec" onclick="resetAllDefaults()">Сбросить к расписанию по умолчанию</button>
+    </div>
+  </div>
+
+  <!-- ВКЛАДКА 3: ПОМОЩНИК + КОНСТРУКТОР ВИДЖЕТА -->
   <div class="panel" id="tabAssistant">
     <div class="assistant-box">
       <div class="section-title" style="margin-top:0">Выбор темы оформления (3 темы)</div>
@@ -456,6 +554,40 @@
         <button class="theme-option" data-th="light" onclick="applyTheme('light')">2. Бело-чёрная</button>
         <button class="theme-option" data-th="sky" onclick="applyTheme('sky')">3. Голубо-белая</button>
       </div>
+    </div>
+
+    <div class="assistant-box">
+      <div class="section-title" style="margin-top:0">Конструктор виджета</div>
+      <div class="widget-preview" id="widgetPreview">
+        <div class="wp-left">
+          <div id="wpHeader" style="font-size:10px;font-weight:800;letter-spacing:0.06em;">ДО НАЧАЛА УРОКА</div>
+          <div class="wp-timer" id="wpTimer">04:20</div>
+          <div id="wpSubline" style="font-size:11px;font-weight:700;">Начало в 08:35</div>
+          <div class="wp-row">
+            <span class="wp-badge" id="wpBadge">1</span>
+            <span class="wp-subj" id="wpSubj">Вероятность и статистика</span>
+            <span class="wp-badge" id="wpRoom">каб. 36</span>
+          </div>
+          <div id="wpDots" style="font-size:9px;margin-top:4px;opacity:0.75;">● ○ ○ ○ ○ ○ ○</div>
+        </div>
+        <div class="wp-right" id="wpRight">
+          <div style="font-weight:900;margin-bottom:4px;">ДАЛЬШЕ</div>
+          <div style="font-weight:800;">История</div>
+          <div style="opacity:0.75;margin-bottom:4px;">09:35 • каб. 27</div>
+          <div style="font-weight:800;">Англ.яз</div>
+          <div style="opacity:0.75;">10:35 • каб. 9</div>
+        </div>
+      </div>
+
+      <div class="toggle-row"><span>Заголовок (статус)</span><input type="checkbox" id="cfgHeader" onchange="updateWidgetConfig()"></div>
+      <div class="toggle-row"><span>Таймер обратного отсчёта</span><input type="checkbox" id="cfgTimer" onchange="updateWidgetConfig()"></div>
+      <div class="toggle-row"><span>Подпись времени начала</span><input type="checkbox" id="cfgSubline" onchange="updateWidgetConfig()"></div>
+      <div class="toggle-row"><span>Номер урока (значок)</span><input type="checkbox" id="cfgBadge" onchange="updateWidgetConfig()"></div>
+      <div class="toggle-row"><span>Номер кабинета</span><input type="checkbox" id="cfgRoom" onchange="updateWidgetConfig()"></div>
+      <div class="toggle-row"><span>Точки прогресса дня</span><input type="checkbox" id="cfgDots" onchange="updateWidgetConfig()"></div>
+      <div class="toggle-row"><span>Правая панель «Дальше»</span><input type="checkbox" id="cfgRight" onchange="updateWidgetConfig()"></div>
+      <div class="toggle-row"><span>Звёзды на фоне</span><input type="checkbox" id="cfgStars" onchange="updateWidgetConfig()"></div>
+      <div class="toggle-row"><span>Чёрные дыры на фоне</span><input type="checkbox" id="cfgBlackHoles" onchange="updateWidgetConfig()"></div>
     </div>
 
     <div class="assistant-box">
@@ -480,12 +612,14 @@
 
   <div class="bottom-nav">
     <button class="nav-btn active" id="navSchedule" onclick="switchTab('schedule')">Расписание</button>
+    <button class="nav-btn" id="navEditor" onclick="switchTab('editor')">Редактор</button>
     <button class="nav-btn" id="navAssistant" onclick="switchTab('assistant')">Помощник</button>
   </div>
 
   <script>
     const THEMES = ["dark", "light", "sky"];
     const THEME_NAMES = { dark: "Чёрно-белая", light: "Бело-чёрная", sky: "Голубо-белая" };
+    const DAY_NAMES = { 1: "ПН", 2: "ВТ", 3: "СР", 4: "ЧТ", 5: "ПТ", 6: "СБ" };
 
     function applyTheme(name) {
       const th = THEMES.includes(name) ? name : "dark";
@@ -494,6 +628,8 @@
       document.querySelectorAll(".theme-option").forEach(btn => {
         btn.classList.toggle("selected", btn.dataset.th === th);
       });
+      const prev = document.getElementById("widgetPreview");
+      if (prev) prev.className = "widget-preview " + (th === "dark" ? "" : th);
       try { localStorage.setItem("mono_edu_theme", th); } catch (e) {}
       if (window.AndroidBridge && window.AndroidBridge.setTheme) {
         window.AndroidBridge.setTheme(th);
@@ -525,7 +661,7 @@
       } catch (e) {}
     }
 
-    const BELLS = {
+    const DEFAULT_BELLS = {
       0: { start: "08:00", end: "08:30" },
       1: { start: "08:35", end: "09:15" },
       2: { start: "09:35", end: "10:15" },
@@ -536,7 +672,7 @@
       7: { start: "13:55", end: "14:35" }
     };
 
-    const LESSONS = {
+    const DEFAULT_LESSONS = {
       1: [
         { num: 0, subject: "Разговоры о важном", room: "39" },
         { num: 1, subject: "Вероятность и статистика", room: "36" },
@@ -583,10 +719,11 @@
         { num: 4, subject: "Музыка", room: "28" },
         { num: 5, subject: "Литература", room: "33" },
         { num: 6, subject: "Алгебра", room: "36" }
-      ]
+      ],
+      6: []
     };
 
-    const CLUBS = {
+    const DEFAULT_CLUBS = {
       1: [
         { title: "АНГЛ.ЯЗ_Галина", time: "16:00–17:00", start: "16:00", end: "17:00", remind: "15:00", place: "Курсы" },
         { title: "Рукопашный бой", time: "18:00–20:00", start: "18:00", end: "20:00", remind: "17:00", place: "Секция" }
@@ -608,21 +745,38 @@
       ]
     };
 
+    function loadJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(fallback));
+      } catch (e) {
+        return JSON.parse(JSON.stringify(fallback));
+      }
+    }
+
+    let BELLS = loadJson("custom_bells", DEFAULT_BELLS);
+    let LESSONS = loadJson("custom_lessons", DEFAULT_LESSONS);
+    let CLUBS = loadJson("custom_clubs", DEFAULT_CLUBS);
+    let WIDGET_CFG = loadJson("widget_cfg", {
+      header: true, timer: true, subline: true, badge: true,
+      room: true, dots: true, right: true, stars: true, blackHoles: true
+    });
+
     let selectedDay = (() => {
       const d = new Date().getDay();
-      return (d >= 1 && d <= 5) ? d : 1;
+      return (d >= 1 && d <= 6) ? d : 1;
     })();
-
+    let editorDay = selectedDay;
     let scheduleMode = "lessons";
     let lastPhase = "";
 
     function toSec(hhmm) {
-      const [h, m] = hhmm.split(":").map(Number);
-      return h * 3600 + m * 60;
+      const [h, m] = (hhmm || "00:00").split(":").map(Number);
+      return (h || 0) * 3600 + (m || 0) * 60;
     }
 
     function fmtRoom(r) {
-      return /^[0-9/]+$/.test(r) ? `каб. ${r}` : r;
+      return /^[0-9/]+$/.test(String(r || "")) ? `каб. ${r}` : (r || "—");
     }
 
     function fmtDur(sec) {
@@ -667,17 +821,16 @@
     }
 
     function getBreaksForDay(dayLessons) {
-      const regularLessons = dayLessons.filter(l => l.num >= 1);
+      const regularLessons = dayLessons.filter(l => l.num >= 1 && BELLS[l.num]);
       const items = [];
       for (let i = 0; i < regularLessons.length - 1; i++) {
         const curBell = BELLS[regularLessons[i].num];
         const nextBell = BELLS[regularLessons[i + 1].num];
         const startSec = toSec(curBell.end);
         const endSec = toSec(nextBell.start);
-        const breakNum = i + 1;
         const mins = Math.round((endSec - startSec) / 60);
         items.push({
-          idx: breakNum,
+          idx: i + 1,
           start: curBell.end,
           end: nextBell.start,
           startSec,
@@ -702,17 +855,15 @@
       const valEl = document.getElementById("dayEndVal");
       if (!labelEl || !valEl) return;
 
-      if (jsDay < 1 || jsDay > 5) {
+      if (jsDay < 1 || jsDay > 5 || !(LESSONS[jsDay] || []).length) {
         labelEl.textContent = "Сегодня выходной";
         valEl.textContent = "Уроков нет";
         return;
       }
 
       const dayLessons = LESSONS[jsDay] || [];
-      if (!dayLessons.length) return;
-
       const lastLesson = dayLessons[dayLessons.length - 1];
-      const endTimeStr = BELLS[lastLesson.num].end;
+      const endTimeStr = BELLS[lastLesson.num] ? BELLS[lastLesson.num].end : "14:35";
       const endSec = toSec(endTimeStr);
 
       if (nowSec >= endSec) {
@@ -738,15 +889,15 @@
       const heroTag = document.getElementById("heroTag");
       const nextBox = document.getElementById("heroNextList");
       let targetDay = (jsDay >= 1 && jsDay <= 5) ? jsDay : 1;
-      let list = LESSONS[targetDay];
+      let list = LESSONS[targetDay] || [];
       let activeIdx = 0;
       let tagHtml = "СЛЕДУЮЩИЙ УРОК";
       let timerText = "Начало в 08:00";
       let phase = "idle";
       let isAfterSchool = false;
 
-      if (jsDay >= 1 && jsDay <= 5) {
-        const lastBell = BELLS[list[list.length - 1].num];
+      if (jsDay >= 1 && jsDay <= 5 && list.length) {
+        const lastBell = BELLS[list[list.length - 1].num] || { start: "08:00", end: "14:35" };
         if (nowSec >= toSec(lastBell.end)) {
           isAfterSchool = true;
 
@@ -802,14 +953,14 @@
             nextBox.innerHTML = `<div class="next-meta">Отдых после уроков</div>`;
           }
         } else {
-          const idx = list.findIndex(item => nowSec < toSec(BELLS[item.num].end));
+          const idx = list.findIndex(item => BELLS[item.num] && nowSec < toSec(BELLS[item.num].end));
           activeIdx = idx >= 0 ? idx : 0;
-          const b = BELLS[list[activeIdx].num];
+          const b = BELLS[list[activeIdx].num] || { start: "08:00", end: "08:30" };
           if (nowSec >= toSec(b.start)) {
             phase = "lesson_" + activeIdx;
             tagHtml = "СЕЙЧАС ИДЁТ";
             timerText = `До звонка: ${fmtDur(toSec(b.end) - nowSec)}`;
-          } else if (activeIdx > 0 && nowSec >= toSec(BELLS[list[activeIdx - 1].num].end)) {
+          } else if (activeIdx > 0 && BELLS[list[activeIdx - 1].num] && nowSec >= toSec(BELLS[list[activeIdx - 1].num].end)) {
             phase = "break_" + activeIdx;
             tagHtml = `<span class="bell-anim">🔔</span> ПЕРЕМЕНА`;
             timerText = `Начало в ${b.start} • через ${fmtDur(toSec(b.start) - nowSec)}`;
@@ -839,10 +990,10 @@
       }
 
       heroTag.innerHTML = tagHtml;
-      if (isAfterSchool) return;
+      if (isAfterSchool || !list.length) return;
 
       const main = list[activeIdx];
-      const mainBell = BELLS[main.num];
+      const mainBell = BELLS[main.num] || { start: "08:00", end: "08:30" };
 
       document.getElementById("heroTitle").textContent = main.subject;
       document.getElementById("heroRoom").textContent = fmtRoom(main.room);
@@ -852,7 +1003,7 @@
       let nextHtml = "";
       for (let i = 1; i <= 3; i++) {
         const nxt = list[activeIdx + i];
-        if (nxt) {
+        if (nxt && BELLS[nxt.num]) {
           const nb = BELLS[nxt.num];
           nextHtml += `
             <div class="next-item">
@@ -866,7 +1017,7 @@
     }
 
     function renderSchedule() {
-      document.querySelectorAll(".day-btn").forEach(btn => {
+      document.querySelectorAll("#daysTabs .day-btn").forEach(btn => {
         btn.classList.toggle("active", Number(btn.dataset.day) === selectedDay);
       });
 
@@ -899,9 +1050,10 @@
             </div>
           `;
         });
+        if (!mainListHtml) mainListHtml = `<div class="room" style="padding:8px;">Перемен нет</div>`;
       } else {
         lessons.forEach(item => {
-          const b = BELLS[item.num];
+          const b = BELLS[item.num] || { start: "08:00", end: "08:30" };
           let cls = "";
           if (isToday) {
             if (nowSec >= toSec(b.start) && nowSec < toSec(b.end)) cls = "current";
@@ -920,12 +1072,13 @@
             </div>
           `;
         });
+        if (!mainListHtml) mainListHtml = `<div class="room" style="padding:8px;">Уроков нет</div>`;
       }
 
       let clubsHtml = "";
       clubs.forEach(c => {
         const afterTrainingNow = isToday && isTrainingTitle(c.title) && nowSec >= toSec(c.end);
-        const subText = afterTrainingNow ? "Уроки начало в 8:00" : `${c.place} • SMS в ${c.remind}`;
+        const subText = afterTrainingNow ? "Уроки начало в 8:00" : `${c.place} • SMS в ${c.remind || "—"}`;
         clubsHtml += `
           <div class="card">
             <div class="card-left">
@@ -935,12 +1088,13 @@
                 <div class="room">${subText}</div>
               </div>
             </div>
-            <div class="time-badge">${c.time}</div>
+            <div class="time-badge">${c.time || (c.start + "–" + c.end)}</div>
           </div>
         `;
       });
+      if (!clubsHtml) clubsHtml = `<div class="room" style="padding:8px;">Кружков нет</div>`;
 
-      const sectionLabel = scheduleMode === "breaks" ? "Перемены (7 А класс)" : "Уроки (7 А класс)";
+      const sectionLabel = scheduleMode === "breaks" ? `Перемены (${DAY_NAMES[selectedDay]})` : `Уроки (${DAY_NAMES[selectedDay]})`;
 
       document.getElementById("scheduleContainer").innerHTML = `
         <div class="section-title">${sectionLabel}</div>
@@ -950,11 +1104,159 @@
       `;
     }
 
+    function renderEditor() {
+      document.getElementById("editorDayName").textContent = DAY_NAMES[editorDay];
+      document.getElementById("editorClubDayName").textContent = DAY_NAMES[editorDay];
+      document.querySelectorAll("#editorDaysTabs .day-btn").forEach(b => b.classList.toggle("active", Number(b.dataset.day) === editorDay));
+
+      const lList = LESSONS[editorDay] || [];
+      document.getElementById("editorLessonsList").innerHTML = lList.map((l, i) => `
+        <div class="editor-row">
+          <input class="inp" value="${l.num}" id="elNum${i}" type="number" />
+          <input class="inp" value="${l.subject}" id="elSub${i}" placeholder="Предмет" />
+          <input class="inp" value="${l.room}" id="elRoom${i}" placeholder="Каб." />
+          <button class="btn-del" onclick="removeLessonRow(${i})">×</button>
+        </div>
+      `).join("");
+
+      document.getElementById("editorBellsList").innerHTML = Object.keys(BELLS).map(k => `
+        <div class="editor-bell-row">
+          <div class="num" style="width:32px;height:32px;">${k === "0" ? "В" : k}</div>
+          <input class="inp" type="time" value="${BELLS[k].start}" id="ebStart${k}" />
+          <input class="inp" type="time" value="${BELLS[k].end}" id="ebEnd${k}" />
+        </div>
+      `).join("");
+
+      const cList = CLUBS[editorDay] || [];
+      document.getElementById("editorClubsList").innerHTML = cList.map((c, i) => `
+        <div class="editor-club-row">
+          <input class="inp" value="${c.title}" id="ecTitle${i}" placeholder="Название" />
+          <input class="inp" value="${c.start}-${c.end}" id="ecTime${i}" placeholder="16:00-17:00" />
+          <button class="btn-del" onclick="removeClubRow(${i})">×</button>
+        </div>
+      `).join("");
+    }
+
+    function addLessonRow() {
+      if (!LESSONS[editorDay]) LESSONS[editorDay] = [];
+      LESSONS[editorDay].push({ num: LESSONS[editorDay].length, subject: "Новый урок", room: "1" });
+      renderEditor();
+    }
+    function removeLessonRow(i) { LESSONS[editorDay].splice(i, 1); renderEditor(); }
+    function saveEditorLessons() {
+      const arr = [];
+      (LESSONS[editorDay] || []).forEach((_, i) => {
+        arr.push({
+          num: Number(document.getElementById("elNum" + i).value) || 0,
+          subject: document.getElementById("elSub" + i).value.trim() || "Урок",
+          room: document.getElementById("elRoom" + i).value.trim() || "—"
+        });
+      });
+      LESSONS[editorDay] = arr;
+      localStorage.setItem("custom_lessons", JSON.stringify(LESSONS));
+      renderSchedule();
+      updateHero();
+      alert("Уроки сохранены!");
+    }
+
+    function saveEditorBells() {
+      Object.keys(BELLS).forEach(k => {
+        BELLS[k] = {
+          start: document.getElementById("ebStart" + k).value || BELLS[k].start,
+          end: document.getElementById("ebEnd" + k).value || BELLS[k].end
+        };
+      });
+      localStorage.setItem("custom_bells", JSON.stringify(BELLS));
+      renderSchedule();
+      updateHero();
+      alert("Звонки сохранены!");
+    }
+
+    function addClubRow() {
+      if (!CLUBS[editorDay]) CLUBS[editorDay] = [];
+      CLUBS[editorDay].push({ title: "Кружок", start: "17:00", end: "18:00", time: "17:00–18:00", remind: "16:00", place: "Секция" });
+      renderEditor();
+    }
+    function removeClubRow(i) { CLUBS[editorDay].splice(i, 1); renderEditor(); }
+    function saveEditorClubs() {
+      const arr = [];
+      (CLUBS[editorDay] || []).forEach((c, i) => {
+        const t = (document.getElementById("ecTime" + i).value || "16:00-17:00").split("-");
+        const s = (t[0] || "16:00").trim();
+        const e = (t[1] || "17:00").trim();
+        arr.push({
+          title: document.getElementById("ecTitle" + i).value.trim() || "Кружок",
+          start: s, end: e, time: `${s}–${e}`,
+          remind: c.remind || "за 1 ч", place: c.place || "Секция"
+        });
+      });
+      CLUBS[editorDay] = arr;
+      localStorage.setItem("custom_clubs", JSON.stringify(CLUBS));
+      renderSchedule();
+      updateHero();
+      alert("Кружки сохранены!");
+    }
+
+    function resetAllDefaults() {
+      localStorage.removeItem("custom_bells");
+      localStorage.removeItem("custom_lessons");
+      localStorage.removeItem("custom_clubs");
+      BELLS = JSON.parse(JSON.stringify(DEFAULT_BELLS));
+      LESSONS = JSON.parse(JSON.stringify(DEFAULT_LESSONS));
+      CLUBS = JSON.parse(JSON.stringify(DEFAULT_CLUBS));
+      renderEditor();
+      renderSchedule();
+      updateHero();
+      alert("Сброшено к расписанию по умолчанию!");
+    }
+
+    function syncWidgetConfigUI() {
+      document.getElementById("cfgHeader").checked = WIDGET_CFG.header;
+      document.getElementById("cfgTimer").checked = WIDGET_CFG.timer;
+      document.getElementById("cfgSubline").checked = WIDGET_CFG.subline;
+      document.getElementById("cfgBadge").checked = WIDGET_CFG.badge;
+      document.getElementById("cfgRoom").checked = WIDGET_CFG.room;
+      document.getElementById("cfgDots").checked = WIDGET_CFG.dots;
+      document.getElementById("cfgRight").checked = WIDGET_CFG.right;
+      document.getElementById("cfgStars").checked = WIDGET_CFG.stars;
+      document.getElementById("cfgBlackHoles").checked = WIDGET_CFG.blackHoles;
+
+      document.getElementById("wpHeader").style.display = WIDGET_CFG.header ? "block" : "none";
+      document.getElementById("wpTimer").style.display = WIDGET_CFG.timer ? "block" : "none";
+      document.getElementById("wpSubline").style.display = WIDGET_CFG.subline ? "block" : "none";
+      document.getElementById("wpBadge").style.display = WIDGET_CFG.badge ? "inline-block" : "none";
+      document.getElementById("wpRoom").style.display = WIDGET_CFG.room ? "inline-block" : "none";
+      document.getElementById("wpDots").style.display = WIDGET_CFG.dots ? "block" : "none";
+      document.getElementById("wpRight").style.display = WIDGET_CFG.right ? "block" : "none";
+    }
+
+    function updateWidgetConfig() {
+      WIDGET_CFG = {
+        header: document.getElementById("cfgHeader").checked,
+        timer: document.getElementById("cfgTimer").checked,
+        subline: document.getElementById("cfgSubline").checked,
+        badge: document.getElementById("cfgBadge").checked,
+        room: document.getElementById("cfgRoom").checked,
+        dots: document.getElementById("cfgDots").checked,
+        right: document.getElementById("cfgRight").checked,
+        stars: document.getElementById("cfgStars").checked,
+        blackHoles: document.getElementById("cfgBlackHoles").checked
+      };
+      localStorage.setItem("widget_cfg", JSON.stringify(WIDGET_CFG));
+      syncWidgetConfigUI();
+      if (window.AndroidBridge && window.AndroidBridge.refreshWidget) {
+        window.AndroidBridge.refreshWidget();
+      }
+    }
+
     function switchTab(tab) {
       document.getElementById("tabSchedule").classList.toggle("active", tab === "schedule");
+      document.getElementById("tabEditor").classList.toggle("active", tab === "editor");
       document.getElementById("tabAssistant").classList.toggle("active", tab === "assistant");
       document.getElementById("navSchedule").classList.toggle("active", tab === "schedule");
+      document.getElementById("navEditor").classList.toggle("active", tab === "editor");
       document.getElementById("navAssistant").classList.toggle("active", tab === "assistant");
+      if (tab === "editor") renderEditor();
     }
 
     function askAssistant(type) {
@@ -965,7 +1267,7 @@
       } else if (type === "clubs") {
         const list = CLUBS[d] || [];
         box.textContent = list.length
-          ? "Сегодня: " + list.map(c => `${c.title} в ${c.time} (SMS-напоминание в ${c.remind})`).join("; ")
+          ? "Сегодня: " + list.map(c => `${c.title} в ${c.time || c.start + "–" + c.end}`).join("; ")
           : "Сегодня кружков нет.";
       } else {
         const title = document.getElementById("heroTitle").textContent;
@@ -1001,7 +1303,7 @@
 
     function savePhone() {
       const val = document.getElementById("smsPhoneInput").value.trim();
-      if (window.AndroidBridge) {
+      if (window.AndroidBridge && window.AndroidBridge.saveSmsPhone) {
         window.AndroidBridge.saveSmsPhone(val);
       }
       onPhoneInput();
@@ -1015,12 +1317,20 @@
       renderSchedule();
     });
 
+    document.getElementById("editorDaysTabs").addEventListener("click", e => {
+      const btn = e.target.closest(".day-btn");
+      if (!btn) return;
+      editorDay = Number(btn.dataset.day);
+      renderEditor();
+    });
+
     try { applyTheme(localStorage.getItem("mono_edu_theme") || "dark"); } catch (e) { applyTheme("dark"); }
 
-    if (window.AndroidBridge) {
+    if (window.AndroidBridge && window.AndroidBridge.getSmsPhone) {
       document.getElementById("smsPhoneInput").value = window.AndroidBridge.getSmsPhone();
     }
     onPhoneInput();
+    syncWidgetConfigUI();
 
     const urlParams = new URLSearchParams(window.location.search);
     const initialEffect = urlParams.get("effect");
